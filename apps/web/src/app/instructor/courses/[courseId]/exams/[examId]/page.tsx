@@ -5,10 +5,11 @@ import { notFound } from "next/navigation";
 
 import { CopiesList } from "@/components/teacher/copies-list";
 import { PaperUpload } from "@/components/teacher/paper-upload";
+import { ReleaseButton } from "@/components/teacher/release-button";
 import { ProgressMarks } from "@/components/teacher/progress-marks";
 import { COPY_GROUPS, groupCounts, type CopyGroup } from "@/lib/copy-status";
 import { EXAM_KIND_LABEL, examStages, nextActionLabel, nextStage } from "@/lib/exam-progress";
-import { courseHref, loadExam, splitTitle } from "@/lib/teacher-desk";
+import { courseHref, examPageHref, loadExam, splitTitle } from "@/lib/teacher-desk";
 
 type Props = PageProps<"/instructor/courses/[courseId]/exams/[examId]">;
 
@@ -80,7 +81,28 @@ export default async function ExamPage(props: Props) {
         </div>
       </header>
 
-      <div className="mt-12 grid gap-12 lg:grid-cols-[19rem_minmax(0,1fr)] lg:gap-14">
+      <div className="mt-8 flex flex-wrap items-start justify-between gap-4 border-y border-border py-3 animate-rise" style={{ animationDelay: "0.16s" }}>
+        <nav aria-label="This exam" className="flex flex-wrap gap-x-1 gap-y-1">
+          {(
+            [
+              ["rubric", "Rubric"],
+              ["heatmap", "Class heatmap"],
+              ["agreement", "Agreement with you"],
+            ] as const
+          ).map(([page, label]) => (
+            <Link
+              key={page}
+              href={examPageHref(course.id, exam.id, page)}
+              className="inline-flex h-10 items-center px-3 text-sm underline-offset-[6px] outline-none hover:bg-muted hover:underline hover:decoration-gold hover:decoration-2 focus-visible:ring-2 focus-visible:ring-ring/60"
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+        <ReleaseButton released={exam.resultsReleased} waiting={flagged} />
+      </div>
+
+      <div className="mt-10 grid gap-12 lg:grid-cols-[19rem_minmax(0,1fr)] lg:gap-14">
         <section aria-labelledby="papers-heading" className="animate-rise" style={{ animationDelay: "0.2s" }}>
           <h2 id="papers-heading" className="font-mono text-[0.68rem] tracking-[0.18em] text-muted-foreground uppercase">
             Papers
@@ -114,6 +136,9 @@ export default async function ExamPage(props: Props) {
               {rubric?.status === "locked" ? (
                 <p className="mt-2 -rotate-1 font-hand text-lg leading-none text-redpen">Locked by you</p>
               ) : null}
+              <Link href={examPageHref(course.id, exam.id, "rubric")} className="mt-3 inline-block text-sm underline underline-offset-4 hover:decoration-gold hover:decoration-2">
+                {rubric ? "Open the rubric" : "Go to the rubric"}
+              </Link>
             </div>
           </div>
         </section>
@@ -134,7 +159,7 @@ export default async function ExamPage(props: Props) {
             </p>
           </div>
           <div className="mt-5">
-            <CopiesList copies={copies} ownerId={exam.ownerId} joinCode={course.joinCode} initialGroup={initialGroup} />
+            <CopiesList copies={copies} ownerId={exam.ownerId} joinCode={course.joinCode} courseId={course.id} initialGroup={initialGroup} />
           </div>
         </section>
       </div>

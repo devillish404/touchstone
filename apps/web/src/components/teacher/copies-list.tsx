@@ -2,12 +2,14 @@
 
 import { cn } from "@touchstone/ui/lib/utils";
 import { ArrowRight, RotateCcw, Upload } from "lucide-react";
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { uploadProblem } from "@/components/teacher/paper-upload";
 import { COPY_GROUPS, COPY_STATUS, groupCounts, marksLabel, type CopyGroup } from "@/lib/copy-status";
 import type { CopySummary } from "@/lib/data";
+import { copyHref } from "@/lib/routes";
 
 const when = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
@@ -51,23 +53,23 @@ function UploadCopies() {
   );
 }
 
-function RowAction({ row }: { row: CopySummary }) {
+function RowAction({ row, href }: { row: CopySummary; href: ReturnType<typeof copyHref> }) {
   const base =
     "inline-flex h-8 items-center gap-1.5 px-2.5 text-sm whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/60";
   const label = row.copy.label;
   switch (row.copy.status) {
     case "needs_review":
       return (
-        <button type="button" onClick={() => soon("The review screen")} className={cn(base, "border border-redpen/50 text-redpen hover:bg-redpen/10")}>
+        <Link href={href} className={cn(base, "border border-redpen/50 text-redpen hover:bg-redpen/10")}>
           Review<span className="sr-only"> {label}</span>
           <ArrowRight className="size-3.5" aria-hidden="true" />
-        </button>
+        </Link>
       );
     case "marked":
       return (
-        <button type="button" onClick={() => soon("The marked copy view")} className={cn(base, "text-foreground/75 hover:bg-muted hover:text-foreground")}>
+        <Link href={href} className={cn(base, "text-foreground/75 hover:bg-muted hover:text-foreground")}>
           Open<span className="sr-only"> {label}</span>
-        </button>
+        </Link>
       );
     case "failed":
       return (
@@ -86,11 +88,13 @@ export function CopiesList({
   copies,
   ownerId,
   joinCode,
+  courseId,
   initialGroup = "all",
 }: {
   copies: CopySummary[];
   ownerId: string;
   joinCode: string;
+  courseId: string;
   /** From ?show= in the URL, so a filtered list can be linked to. */
   initialGroup?: CopyGroup | "all";
 }) {
@@ -221,7 +225,7 @@ export function CopiesList({
                       <span className="block text-xs text-muted-foreground">by {row.copy.uploadedBy === ownerId ? "Instructor" : "Student"}</span>
                     </td>
                     <td className="py-3 text-right">
-                      <RowAction row={row} />
+                      <RowAction row={row} href={copyHref(courseId, row.copy.examId, row.copy.id)} />
                     </td>
                   </tr>
                 );

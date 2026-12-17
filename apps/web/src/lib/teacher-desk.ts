@@ -1,5 +1,3 @@
-import type { Route } from "next";
-
 import { data, type Course, type CopySummary, type Exam, type Rubric } from "@/lib/data";
 
 export type ExamRow = { exam: Exam; rubric: Rubric | undefined; copies: CopySummary[] };
@@ -62,8 +60,4 @@ export async function loadExam(courseId: string, examId: string) {
   return row && exam ? { course: row.course, ...exam } : undefined;
 }
 
-export const courseHref = (courseId: string) => `/instructor/courses/${courseId}` as Route;
-export const examHref = (courseId: string, examId: string) => `/instructor/courses/${courseId}/exams/${examId}` as Route;
-export const examPageHref = (courseId: string, examId: string, page: "rubric" | "heatmap" | "agreement") => `${examHref(courseId, examId)}/${page}` as Route;
-export const copyHref = (courseId: string, examId: string, copyId: string) => `${examHref(courseId, examId)}/copies/${copyId}` as Route;
-export const newExamHref = (courseId: string) => `/instructor/courses/${courseId}/exams/new` as Route;
+export { copyHref, courseHref, examHref, examPageHref, newExamHref } from "@/lib/routes";
