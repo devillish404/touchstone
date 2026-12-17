@@ -1,0 +1,87 @@
+{
+  "Comment": "Marks one copy: PDF to pages, read handwriting, split into answers, mark each question in parallel, add up. Input: { copyId }.",
+  "StartAt": "Prepare",
+  "States": {
+    "Prepare": {
+      "Type": "Task",
+      "Comment": "PDF to page images in S3. Copy status: reading.",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": { "FunctionName": "${PrepareArn}", "Payload.$": "$" },
+      "OutputPath": "$.Payload",
+      "Retry": [{ "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"], "IntervalSeconds": 2, "MaxAttempts": 3, "BackoffRate": 2 }],
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "Failed" }],
+      "Next": "Read"
+    },
+    "Read": {
+      "Type": "Task",
+      "Comment": "Page images to words with positions and OCR confidence (the transcript).",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": { "FunctionName": "${ReadArn}", "Payload.$": "$" },
+      "OutputPath": "$.Payload",
+      "Retry": [
+        { "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"], "IntervalSeconds": 2, "MaxAttempts": 3, "BackoffRate": 2 },
+        { "ErrorEquals": ["ProvisionedThroughputExceededException", "ThrottlingException"], "IntervalSeconds": 5, "MaxAttempts": 4, "BackoffRate": 2 }
+      ],
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "Failed" }],
+      "Next": "Split"
+    },
+    "Split": {
+      "Type": "Task",
+      "Comment": "Transcript to one answer per question. Returns the attempted question ids. Copy status: marking.",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": { "FunctionName": "${SplitArn}", "Payload.$": "$" },
+      "OutputPath": "$.Payload",
+      "Retry": [
+        { "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"], "IntervalSeconds": 2, "MaxAttempts": 3, "BackoffRate": 2 },
+        { "ErrorEquals": ["ThrottlingException", "ServiceUnavailableException", "ModelNotReadyException"], "IntervalSeconds": 10, "MaxAttempts": 4, "BackoffRate": 2 }
+      ],
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "Failed" }],
+      "Next": "MarkEachQuestion"
+    },
+    "MarkEachQuestion": {
+      "Type": "Map",
+      "Comment": "One model call per attempted question; code checks every proposal.",
+      "ItemsPath": "$.questionIds",
+      "ItemSelector": { "copyId.$": "$.copyId", "questionId.$": "$$.Map.Item.Value" },
+      "MaxConcurrency": 4,
+      "ItemProcessor": {
+        "ProcessorConfig": { "Mode": "INLINE" },
+        "StartAt": "Mark",
+        "States": {
+          "Mark": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Parameters": { "FunctionName": "${MarkArn}", "Payload.$": "$" },
+            "OutputPath": "$.Payload",
+            "Retry": [
+              { "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"], "IntervalSeconds": 2, "MaxAttempts": 3, "BackoffRate": 2 },
+              { "ErrorEquals": ["ThrottlingException", "ServiceUnavailableException", "ModelNotReadyException"], "IntervalSeconds": 10, "MaxAttempts": 4, "BackoffRate": 2 }
+            ],
+            "End": true
+          }
+        }
+      },
+      "ResultPath": null,
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "Failed" }],
+      "Next": "Finish"
+    },
+    "Finish": {
+      "Type": "Task",
+      "Comment": "Adds up the copy (code only). Copy status: needs_review or marked.",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": { "FunctionName": "${FinishArn}", "Payload": { "copyId.$": "$.copyId" } },
+      "OutputPath": "$.Payload",
+      "Retry": [{ "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"], "IntervalSeconds": 2, "MaxAttempts": 3, "BackoffRate": 2 }],
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "Failed" }],
+      "End": true
+    },
+    "Failed": {
+      "Type": "Task",
+      "Comment": "Records the failure on the copy (status failed, with a reason), then fails the run.",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": { "FunctionName": "${FinishArn}", "Payload": { "copyId.$": "$.copyId", "error.$": "$.error" } },
+      "Next": "Fail"
+    },
+    "Fail": { "Type": "Fail", "Error": "CopyFailed", "Cause": "See the copy's failReason." }
+  }
+}
