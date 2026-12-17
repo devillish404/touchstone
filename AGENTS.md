@@ -3,7 +3,7 @@
 Rules for every AI tool used on Touchstone (Claude Code, Codex, Cursor, Copilot, ChatGPT…). Read this before changing anything. Humans: this is the short version of [docs/PLAN.md](docs/PLAN.md) and [docs/RULES.md](docs/RULES.md).
 
 ## What we're building
-Touchstone marks handwritten answer sheets (science, maths, Hindi) step by step against a rubric the teacher locks. Each mark carries a quote from the student's answer as evidence. Built for Winter Hacks (WeMakeDevs x AWS). The deadline is **20 Dec 2026, midnight IST**.
+Touchstone evaluates handwritten **college** answer books (English; quizzes, mid-sems, end-sems) step by step against a rubric the instructor locks. Instructors run courses (code, term, section); students join a course with its code. On screen the `teacher` role is called **Instructor**. Each mark carries a quote from the student's answer as evidence. Built for Winter Hacks (WeMakeDevs x AWS). The deadline is **20 Dec 2026, midnight IST**.
 
 ## Stack (TypeScript everywhere)
 - Monorepo: Turborepo + npm workspaces. Use **npm**, not pnpm, yarn or bun.
@@ -28,7 +28,7 @@ Touchstone marks handwritten answer sheets (science, maths, Hindi) step by step 
 - Check light + dark, desktop + mobile, and run the `web-design-guidelines` skill before showing a page. Each page is shown to the human and approved before it is committed.
 
 ## Privacy (hard rules)
-- Answer sheets are real minors' data. **Never** commit real scans, student names, roll numbers or school names. Only synthetic samples go in `fixtures/`.
+- Answer books are real students' data. **Never** commit real scans, student names, roll numbers, student IDs or college names. Only synthetic samples go in `fixtures/`.
 - Never commit `.env` files, AWS keys or tokens. Never print secrets in logs or chat.
 - Never create or ask for AWS root access keys. Humans run AWS login themselves.
 

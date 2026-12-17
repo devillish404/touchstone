@@ -3,7 +3,7 @@ import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 
 import type { CopySummary, Exam, Rubric } from "@/lib/data";
-import { LANGUAGE_LABEL, NEXT_ACTION, examStages, nextStage } from "@/lib/exam-progress";
+import { EXAM_KIND_LABEL, NEXT_ACTION, examStages, nextStage } from "@/lib/exam-progress";
 import { examHref, splitTitle } from "@/lib/teacher-desk";
 
 /** A red-pen tick, drawn in when the sheet appears. */
@@ -25,7 +25,7 @@ function Tick({ at }: { at: number }) {
 }
 
 /**
- * One exam of a course as a pile of answer sheets: its number in the course
+ * One exam of a course as a pile of answer books: its number in the course
  * written in the margin, and the five stages of marking with red ticks.
  */
 export function ExamSheet({
@@ -71,7 +71,7 @@ export function ExamSheet({
             <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-5">
               <div className="min-w-0">
                 <p className="font-mono text-[0.62rem] tracking-[0.16em] text-muted-foreground uppercase">
-                  {exam.maxMarks} marks · {LANGUAGE_LABEL[exam.language]} · Added {created}
+                  {EXAM_KIND_LABEL[exam.kind]} · {exam.maxMarks} marks · Added {created}
                 </p>
                 <h2 id={`exam-${exam.id}`} className="mt-2 font-display text-[1.85rem] leading-tight text-balance sm:text-4xl">
                   <Link href={href} className="outline-none hover:underline hover:decoration-gold hover:decoration-2 hover:underline-offset-[6px] focus-visible:underline">

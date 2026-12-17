@@ -17,12 +17,12 @@ export default async function TeacherHome() {
     <main id="main" className="mx-auto max-w-6xl px-5 pt-12 pb-24 sm:px-8 lg:pt-16">
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div>
-          <p className="font-mono text-[0.68rem] tracking-[0.18em] text-muted-foreground uppercase animate-rise">Teacher desk</p>
+          <p className="font-mono text-[0.68rem] tracking-[0.18em] text-muted-foreground uppercase animate-rise">Instructor desk</p>
           <h1 className="mt-3 font-display text-[clamp(2.6rem,5vw,3.75rem)] leading-[1.02] tracking-[-0.015em] animate-rise" style={{ animationDelay: "0.06s" }}>
             Your courses
           </h1>
           <p className="mt-3 max-w-xl text-lg leading-relaxed text-foreground/75 animate-rise" style={{ animationDelay: "0.12s" }}>
-            One course for each class you teach. Students join once with its code, and every exam you add lands there.
+            One course for each section you teach. Students join once with its code, and every quiz and exam you add lands there.
           </p>
         </div>
         <div className="animate-rise" style={{ animationDelay: "0.18s" }}>

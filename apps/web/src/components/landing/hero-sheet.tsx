@@ -86,7 +86,7 @@ export function HeroSheet({ className }: { className?: string }) {
         {/* Sheet head */}
         <div className="flex h-9 items-end justify-between gap-3 pr-4 pl-[4.25rem] font-mono text-[0.62rem] tracking-wider text-muted-foreground uppercase">
           <span className="shrink-0">Copy 07</span>
-          <span className="truncate">Class 10 Science · Pre-Board</span>
+          <span className="truncate">EEE101 · Quiz 1</span>
         </div>
 
         {/* Question line */}

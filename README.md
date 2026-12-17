@@ -2,7 +2,7 @@
 
 > Every answer, tested against the touchstone.
 
-For centuries, goldsmiths tested gold by rubbing it on a touchstone. Touchstone does the same for answer sheets. It marks handwritten pre-board copies step by step against the school's own locked rubric, and shows the line that earned each mark. It asks the teacher only about the marks it's unsure of, then shows each student exactly where they lost marks before the board exams.
+For centuries, goldsmiths tested gold by rubbing it on a touchstone. Touchstone does the same for answer sheets. It evaluates handwritten college answer books step by step against the instructor's own locked rubric, and shows the line that earned each mark. It asks the instructor only about the marks it's unsure of, then shows each student exactly where they lost marks before the next semester starts.
 
 Built for **Winter Hacks** (WeMakeDevs x AWS Builder Center), 17–20 Dec 2026.
 
@@ -15,9 +15,9 @@ Built for **Winter Hacks** (WeMakeDevs x AWS Builder Center), 17–20 Dec 2026.
 | Plan, rules checklist, architecture | ✅ Done ([docs/](docs/)) |
 | Web app scaffold (Next.js + Turborepo + shadcn/ui) | ✅ Builds and type-checks |
 | Landing page (design system: paper, red pen, gold; see [docs/DESIGN.md](docs/DESIGN.md)) | ✅ Done |
-| Demo sign-in (one shared teacher login, one shared student login) | ✅ Done; the student page is a placeholder. Real Cognito sign-in ⏳ Planned |
-| Courses in the contract (a class + subject holding many exams; students join a course with its code) | ✅ Schemas, fixture and docs |
-| Teacher screens: your courses, a course and its exams, marking progress (fixture data) | ✅ Done; creating courses and exams waits for the backend, the exam page is a placeholder |
+| Demo sign-in (one shared instructor login, one shared student login) | ✅ Done; the student page is a placeholder. Real Cognito sign-in ⏳ Planned |
+| College model in the contract, v2 (courses with code, term and section hold quizzes and exams; students join a course with its code; English only) | ✅ Schemas, fixture and docs |
+| Instructor screens: your courses, a course and its exams, marking progress (fixture data) | ✅ Done; creating courses and exams waits for the backend, the exam page is a placeholder |
 | Shared contract (Zod schemas: rubric, marks, API) | ✅ Written and checked against a synthetic fixture ([docs/CONTRACT.md](docs/CONTRACT.md)) |
 | PDF → page images (pdf.js, runs locally, 11 tests) | ✅ Works locally; not yet on Lambda |
 | AWS backend (SAM, Lambda, Step Functions, S3, DynamoDB, Cognito) | ⏳ Planned |
@@ -31,18 +31,18 @@ This table is updated as things start working. The architecture diagram below is
 
 ## Why this winter
 
-In India, winter is pre-board season. Schools hold Class 10 and 12 pre-boards in December and January, and teachers mark stacks of copies over the winter break. Students usually get back a bare number and revise without knowing where they lost marks, with the board exams only weeks away. Touchstone marks those copies against the school's own marking scheme, shows where every mark went, and points each student to their weak topics before the boards.
+In Indian colleges, winter is end-semester season. End-sems run through late November and December, and instructors and TAs evaluate stacks of answer books over the winter break, with grades due before the next semester starts in January. Students usually get back a bare number, with no idea which step cost them marks. Touchstone evaluates those answer books against the instructor's own marking scheme, shows where every mark went, and points each student to their weak topics before the next semester.
 
-**Who it's for:** school teachers marking pre-board copies, and the students who get those copies back.
+**Who it's for:** college instructors and TAs evaluating quizzes, mid-sems and end-sems, and the students who get those answer books back.
 
 ## What it does (target)
 
-1. **Courses and exams.** The teacher makes a course for each class and subject (e.g. Class 10 B Science) and shares its join code; students join once. Each exam (unit test, pre-board…) lives inside its course.
-2. **Rubric from the question paper.** The teacher uploads the school's question paper (and the marking scheme, if there is one). AI drafts a step-by-step rubric and suggests extra points that would earn marks. The teacher edits it and **locks** it.
-3. **Marks a whole class.** The teacher uploads scanned copies. Touchstone reads the handwriting (English, or Hindi for Hindi papers), splits it by question, and marks every rubric step.
+1. **Courses and exams.** The instructor makes a course for each course offering and section (e.g. EEE101 Electrical Sciences, Semester 1, Section 2) and shares its join code; students join once. Each quiz, mid-sem or end-sem lives inside its course.
+2. **Rubric from the question paper.** The instructor uploads the question paper (and the marking scheme, if there is one). AI drafts a step-by-step rubric and suggests extra points that would earn marks. The instructor edits it and **locks** it.
+3. **Marks a whole section.** The instructor uploads scanned answer books (or students upload their own). Touchstone reads the handwriting (English), splits it by question, and marks every rubric step.
 4. **No evidence, no mark.** Each step gets full, partial or no marks, a **quote from the student's answer**, a confidence level and a mistake tag (omitted, wrong concept, calculation slip, incomplete, missing unit).
-5. **Asks only when unsure.** Low-confidence marks are flagged. The teacher reviews only those, with the scan beside the marks, and approves or overrides them.
-6. **Where marks were lost.** Each student gets a report showing the step, the reason and the evidence. The class gets a heatmap of which steps everyone missed, plus weak topics ahead of the boards.
+5. **Asks only when unsure.** Low-confidence marks are flagged. The instructor reviews only those, with the scan beside the marks, and approves or overrides them.
+6. **Where marks were lost.** Each student gets a report showing the step, the reason and the evidence. The instructor gets a heatmap of which steps the whole section missed, plus weak topics for the next semester.
 
 ## How it decides
 
@@ -53,7 +53,7 @@ In India, winter is pre-board season. Schools hold Class 10 and 12 pre-boards in
 | Reading handwriting | Checking that every quote really appears in the answer |
 | Drafting a rubric from the question paper | Keeping marks within the rubric's limits |
 | Proposing a mark, a quote and a confidence level per step | Adding up totals |
-| Wording feedback | Flagging low-confidence marks for the teacher |
+| Wording feedback | Flagging low-confidence marks for the instructor |
 | | Heatmap, weak topics, rankings |
 
 ---
@@ -70,7 +70,7 @@ To redraw after changes: `node scripts/architecture.cjs docs/architecture.svg`, 
 | --- | --- |
 | Monorepo | Turborepo, npm workspaces (scaffolded with Better-T-Stack) |
 | Web app | Next.js 16 (App Router), React 19, TypeScript |
-| UI | Tailwind CSS 4, shadcn/ui on Base UI (`packages/ui`), VengeanceUI components, framer-motion; planned: OpenUI for the teacher chat |
+| UI | Tailwind CSS 4, shadcn/ui on Base UI (`packages/ui`), VengeanceUI components, framer-motion; planned: OpenUI for the instructor chat |
 | Hosting | **AWS Amplify Hosting** |
 | Login | **Amazon Cognito** |
 | API | **Amazon API Gateway** + **AWS Lambda** (Node.js 22, TypeScript) |
@@ -89,11 +89,11 @@ To redraw after changes: `node scripts/architecture.cjs docs/architecture.svg`, 
 | AWS service | What it does in Touchstone |
 | --- | --- |
 | Amplify Hosting | Serves the web app at the public link |
-| Cognito | Teacher sign-in |
+| Cognito | Instructor and student sign-in |
 | API Gateway + Lambda | The app's API and all marking logic |
 | Step Functions | Runs the per-copy pipeline: prepare → read → split → mark → verify → save |
 | S3 | Question papers and scanned copies (private, short-lived upload links) |
-| DynamoDB | Exams, locked rubrics, marks, teacher overrides |
+| DynamoDB | Courses, exams, locked rubrics, marks, instructor overrides |
 | Bedrock | Reads handwriting, drafts rubrics, proposes step marks |
 | Textract | Finds where words sit on the page, so evidence can be highlighted |
 | SAM CLI | Builds and deploys the whole backend |
@@ -171,10 +171,10 @@ Planned: the SAM template and Lambda handlers in `apps/api`.
 
 ## Privacy
 
-These are real minors' papers.
+These are real students' answer books.
 
 - No names, roll numbers or real scans are ever committed, shown in the video or put anywhere public.
-- Scans start after the front page, so no name, roll number or school is ever uploaded. Student accounts in the demo are mock data.
+- Scans start after the cover page, so no name, roll number or student ID is ever uploaded. Student accounts in the demo are mock data.
 - Real copies live only in a private S3 bucket. The repo holds only synthetic sample copies.
 - Amazon Bedrock doesn't use prompts or outputs to train models.
 
@@ -199,7 +199,7 @@ These are real minors' papers.
 - [VengeanceUI](https://github.com/Ashutoshx11/VengeanceUI) (MIT): `stagger-text`, `animated-number`, `faq-accordion` and `copy-button` (restyled), in `packages/ui/src/components`. They use [framer-motion](https://github.com/motiondivision/motion) (MIT).
 - Fonts from Google Fonts, all under the SIL Open Font License: [Gloock](https://fonts.google.com/specimen/Gloock), [Mukta](https://fonts.google.com/specimen/Mukta), [Kalam](https://fonts.google.com/specimen/Kalam), [Martian Mono](https://fonts.google.com/specimen/Martian+Mono).
 - Agent skills (instructions for AI coding tools, not app code): vercel-labs/agent-skills, shadcn/ui, vercel/turborepo.
-- Planned, and credited here once added: [OpenUI](https://github.com/thesysdev/openui) (MIT) for the teacher chat.
+- Planned, and credited here once added: [OpenUI](https://github.com/thesysdev/openui) (MIT) for the instructor chat.
 
 ## Licence
 

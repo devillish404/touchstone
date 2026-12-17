@@ -21,15 +21,15 @@ const text = (x, y, t, cls, anchor = 'start') => labels.push({ x, y, t, cls, anc
 text(40, 52, 'Touchstone · architecture', 'h1');
 text(40, 80, 'The model reads and suggests; the locked rubric and our code decide.', 'sub');
 
-box(40, 110, 230, 90, 'user', 'Teacher', ['browser']);
+box(40, 110, 230, 90, 'user', 'Instructor + students', ['browser']);
 box(330, 110, 300, 90, 'fe', 'Next.js web app', ['TypeScript · Tailwind · shadcn + VengeanceUI', 'OpenUI chat · on AWS Amplify Hosting'], 'AWS');
 box(1010, 110, 300, 90, 'aws', 'Amazon S3 (private)', ['question papers, scans, page images'], 'AWS');
 box(1350, 110, 210, 90, 'ai', 'Rubric builder', ['question paper → draft', 'step rubric (via API)'], 'AI');
 
-box(40, 260, 230, 90, 'aws', 'Amazon Cognito', ['teacher login'], 'AWS');
+box(40, 260, 230, 90, 'aws', 'Amazon Cognito', ['instructor + student login'], 'AWS');
 box(330, 260, 300, 90, 'aws', 'Amazon API Gateway', ['REST + Cognito authorizer'], 'AWS');
-box(670, 260, 300, 90, 'code', 'API Lambdas (Node.js + TS)', ['exams · rubrics · upload links', 'start marking · results · overrides'], 'CODE');
-box(1010, 260, 300, 90, 'aws', 'Amazon DynamoDB', ['exams, locked rubrics, copies,', 'marks, overrides, analytics'], 'AWS');
+box(670, 260, 300, 90, 'code', 'API Lambdas (Node.js + TS)', ['courses · exams · rubrics · uploads', 'start marking · results · overrides'], 'CODE');
+box(1010, 260, 300, 90, 'aws', 'Amazon DynamoDB', ['courses, exams, locked rubrics,', 'copies, marks, overrides'], 'AWS');
 box(1350, 260, 210, 90, 'code', 'Analytics', ['heatmap · weak topics', 'lost-mark reasons'], 'CODE');
 
 line([[270, 155], [330, 155]]);
@@ -42,12 +42,12 @@ line([[1310, 305], [1350, 305]]);
 
 box(40, 420, 1520, 220, 'pipe', '', []);
 text(62, 452, 'AWS Step Functions · marking pipeline', 't');
-text(62, 474, 'Map state: every copy in the class runs in parallel', 's');
+text(62, 474, 'Map state: every answer book in the section runs in parallel', 's');
 line([[820, 350], [820, 420]], 'start marking', [880, 395]);
 const steps = [
   ['code', 'Prepare pages', ['PDF → images, rotate,', 'clean up (pdf.js)']],
   ['ai', 'Read handwriting', ['Bedrock vision model', '+ Textract word positions']],
-  ['ai', 'Split by question', ['finds answers across pages', 'unsure splits → teacher']],
+  ['ai', 'Split by question', ['finds answers across pages', 'unsure splits → instructor']],
   ['ai', 'Mark each question', ['Map: questions in parallel', 'step: mark · quote · confidence', 'mistake tag']],
   ['code', 'Verify (no AI)', ['quote really exists?', 'clamp to rubric · totals', 'flag low confidence']],
   ['code', 'Save', ['marks + evidence', '→ DynamoDB']],
@@ -72,7 +72,7 @@ line([[readX + 40, 620], [readX + 40, 665], [1380, 665], [1380, 700]]);
 line([[1560, 155], [1585, 155], [1585, 680], [545, 680], [545, 700]], null, null, { color: '#7C5CC4', dashed: true });
 
 text(40, 858, 'Around the app', 't');
-box(40, 875, 360, 95, 'off', 'Eval harness (TS scripts)', ['handwriting benchmark', 'agreement with teacher marks']);
+box(40, 875, 360, 95, 'off', 'Eval harness (TS scripts)', ['handwriting benchmark', 'agreement with instructor marks']);
 box(420, 875, 360, 95, 'off', 'Fixture mode', ['recorded model outputs', 'runs with no AWS · demo backup']);
 box(800, 875, 360, 95, 'aws', 'CloudWatch + AWS Budgets', ['logs · spending alerts'], 'AWS');
 box(1180, 875, 380, 95, 'aws', 'Deploy', ['SAM CLI → backend', 'Amplify ← GitHub → frontend'], 'AWS');

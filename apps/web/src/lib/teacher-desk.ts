@@ -10,7 +10,7 @@ async function examRow(exam: Exam): Promise<ExamRow> {
   return { exam, rubric, copies };
 }
 
-/** Everything on the teacher's desk: their courses, each with its exams, rubrics and copies. */
+/** Everything on the instructor's desk: their courses, each with its exams, rubrics and copies. */
 export async function loadTeacherDesk(): Promise<CourseRow[]> {
   const teacher = await data.me("teacher");
   const summaries = await data.listCourses(teacher);
@@ -28,7 +28,7 @@ export async function loadCourse(courseId: string): Promise<CourseRow | undefine
   if (!course) return undefined;
   const teacher = await data.me("teacher");
   const summary = (await data.listCourses(teacher)).find((s) => s.course.id === courseId);
-  if (!summary) return undefined; // not this teacher's course
+  if (!summary) return undefined; // not this instructor's course
   return {
     course,
     students: summary.students,
@@ -49,11 +49,11 @@ export function deskCounts(exams: ExamRow[]) {
   };
 }
 
-/** "Pre-Board 1 (demo, synthetic)" → { name: "Pre-Board 1", note: "demo, synthetic" } */
+/** "Quiz 1 (demo, synthetic)" → { name: "Quiz 1", note: "demo, synthetic" } */
 export function splitTitle(title: string) {
   const note = title.match(/\((.*)\)$/)?.[1];
   return { name: title.replace(/\s*\((.*)\)$/, ""), note };
 }
 
-export const courseHref = (courseId: string) => `/teacher/courses/${courseId}` as Route;
-export const examHref = (courseId: string, examId: string) => `/teacher/courses/${courseId}/exams/${examId}` as Route;
+export const courseHref = (courseId: string) => `/instructor/courses/${courseId}` as Route;
+export const examHref = (courseId: string, examId: string) => `/instructor/courses/${courseId}/exams/${examId}` as Route;

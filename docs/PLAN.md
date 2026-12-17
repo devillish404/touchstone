@@ -2,9 +2,10 @@
 
 ## The idea
 
-- Touchstone marks handwritten answer sheets step by step against a rubric the teacher locks. Each mark comes with the student's own line as evidence.
-- Winter angle: December to February is pre-board season. Teachers mark stacks of copies over the break, and students need to know where they lost marks before the boards (assumed April 2027).
-- Subjects: science and maths in English; Hindi papers fully in Hindi (as an option). Diagrams come later.
+- Touchstone evaluates handwritten college answer books (quizzes, mid-sems, end-sems) step by step against a rubric the instructor locks. Each mark comes with the student's own line as evidence.
+- Winter angle: late November to December is end-semester season in Indian colleges. Instructors and TAs evaluate stacks of answer books over the winter break, and students need to know where they lost marks before the next semester starts in January.
+- Scope: answers in English, with steps or value points to check (physics, maths, engineering numericals and derivations, theory answers). Diagrams come later.
+- Decided 17 Dec: moved from schools to colleges. The contract went to schema v2 (courses with code, term and section; no class levels or fixed subjects; English only). On screen the `teacher` role is called Instructor.
 - Rule we stick to: "the model reads and suggests, code decides". AI never adds up totals, and no evidence means no mark.
 
 ## Hackathon rules we must follow
@@ -17,17 +18,17 @@
 
 ## Product flow
 
-1. The teacher makes a course for each class and subject (e.g. Class 10 B Science) and shares its join code; students join once. Inside the course, the teacher adds an exam and uploads its question paper (and the marking scheme, if there is one).
-2. AI drafts a step rubric per question and suggests extra points. The teacher edits and locks it.
-3. The teacher uploads a whole class of scanned copies.
+1. The instructor makes a course for each course offering and section (e.g. EEE101 Electrical Sciences, Semester 1, Section 2) and shares its join code; students join once. Inside the course, the instructor adds a quiz, mid-sem or end-sem and uploads its question paper (and the marking scheme, if there is one).
+2. AI drafts a step rubric per question and suggests extra points. The instructor edits and locks it.
+3. The instructor uploads the section's scanned answer books, or each student uploads their own.
 4. The pipeline reads the handwriting, splits it by question, and marks every step: full, partial or none, with a quote, a confidence level and a mistake tag.
-5. Code verifies each quote, adds up totals and flags doubtful marks. The teacher reviews only those.
-6. Outputs: a student report showing where marks were lost, a class heatmap, and weak topics.
+5. Code verifies each quote, adds up totals and flags doubtful marks. The instructor reviews only those.
+6. Outputs: a student report showing where marks were lost, a heatmap for the section, and weak topics.
 
 ## Stack (all TypeScript)
 
 - Monorepo: Turborepo (scaffolded with Better-T-Stack), npm workspaces.
-- Frontend: Next.js (App Router) + TypeScript, Tailwind, shadcn/ui + VengeanceUI, OpenUI for the teacher chat. Hosted on AWS Amplify Hosting.
+- Frontend: Next.js (App Router) + TypeScript, Tailwind, shadcn/ui + VengeanceUI, OpenUI for the instructor chat. Hosted on AWS Amplify Hosting.
 - Rule: no business logic in Next.js. Every request goes to API Gateway → Lambda.
 - Login: Cognito (Amplify UI `<Authenticator>` in the browser).
 - API: API Gateway + Node.js 22 TypeScript Lambdas, deployed with the SAM CLI.
@@ -42,12 +43,12 @@
 
 1. Setup: repo, `.env` gitignored, AWS CLI access, budget alert.
 2. Contract: `docs/CONTRACT.md` and `shared/` schemas (rubric, marks, API) before any feature code.
-3. Handwriting benchmark: 5–10 real anonymised pages, Hindi included, across the candidate Bedrock models.
+3. Handwriting benchmark: 5–10 real anonymised college answer-book pages across the candidate Bedrock models.
 4. Pipeline: prepare, read, split, mark, verify, save.
 5. Rubric builder and editor.
-6. Screens: upload, review (scan beside marks), student report, class heatmap.
+6. Screens: upload, review (scan beside marks), student report, section heatmap.
 7. Analytics: weak topics and lost-mark reasons.
-8. Honest measurement: agreement with the teacher's marks on real copies.
+8. Honest measurement: agreement with the instructor's marks on real answer books.
 9. Ship: tests, fixture mode, freeze tags, README, writeup, video (last day).
 
 ## Team split (to be decided)

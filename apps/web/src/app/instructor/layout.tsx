@@ -1,6 +1,6 @@
 import { AppHeader } from "@/components/app-header";
 
-export default function TeacherLayout({ children }: { children: React.ReactNode }) {
+export default function InstructorLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="grain min-h-svh">
       <a

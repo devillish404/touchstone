@@ -8,15 +8,15 @@ const gloock = Gloock({ variable: "--font-gloock", weight: "400", subsets: ["lat
 const mukta = Mukta({
   variable: "--font-mukta",
   weight: ["300", "400", "500", "600", "700"],
-  subsets: ["latin", "devanagari"],
+  subsets: ["latin"],
 });
-const kalam = Kalam({ variable: "--font-kalam", weight: ["300", "400", "700"], subsets: ["latin", "devanagari"] });
+const kalam = Kalam({ variable: "--font-kalam", weight: ["300", "400", "700"], subsets: ["latin"] });
 const martian = Martian_Mono({ variable: "--font-martian", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: { default: "Touchstone: every mark, with its proof", template: "%s · Touchstone" },
   description:
-    "Touchstone marks handwritten answer sheets step by step against the rubric a teacher locks. Every mark quotes the student's own line.",
+    "Touchstone evaluates handwritten college answer books step by step against the rubric an instructor locks. Every mark quotes the student's own line.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

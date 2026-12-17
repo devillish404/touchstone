@@ -61,7 +61,7 @@ export function examStages(exam: Exam, rubric: Rubric | undefined, copies: CopyS
   ];
 }
 
-/** The first stage that isn't done: what the teacher should do next. */
+/** The first stage that isn't done: what the instructor should do next. */
 export function nextStage(stages: Stage[]): Stage | undefined {
   return stages.find((s) => !s.done);
 }
@@ -74,5 +74,16 @@ export const NEXT_ACTION: Record<StageKey, string> = {
   results: "Release results to the class",
 };
 
-export const SUBJECT_LABEL = { science: "Science", maths: "Maths", hindi: "Hindi" } as const;
-export const LANGUAGE_LABEL = { en: "English", hi: "Hindi" } as const;
+export const TERM_LABEL = { semester_1: "Semester 1", semester_2: "Semester 2", summer: "Summer term" } as const;
+/** The big figure in a course's margin: 1, 2 or S. */
+export const TERM_FIGURE = { semester_1: "1", semester_2: "2", summer: "S" } as const;
+export const EXAM_KIND_LABEL = {
+  quiz: "Quiz",
+  midsem: "Mid-semester",
+  endsem: "End-semester",
+  assignment: "Assignment",
+  other: "Exam",
+} as const;
+
+/** "2026-27" → "2026–27" */
+export const yearLabel = (academicYear: string) => academicYear.replace("-", "–");

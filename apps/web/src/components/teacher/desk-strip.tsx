@@ -4,7 +4,7 @@ import Link from "next/link";
 import { CountUp } from "@/components/teacher/count-up";
 import { deskCounts, type ExamRow } from "@/lib/teacher-desk";
 
-/** Three counts across the top of a teacher screen: what's waiting, what's read, what's out. */
+/** Three counts across the top of an instructor screen: what's waiting, what's read, what's out. */
 export function DeskStrip({ exams, flaggedHref, delay = 0.22 }: { exams: ExamRow[]; flaggedHref?: Route; delay?: number }) {
   const c = deskCounts(exams);
   const tiles = [

@@ -14,7 +14,7 @@ const REPO_URL = "https://github.com/devillish404/touchstone";
 type Actor = "teacher" | "ai" | "code";
 
 const ACTOR: Record<Actor, { label: string; className: string }> = {
-  teacher: { label: "Teacher", className: "text-redpen border-redpen/40" },
+  teacher: { label: "Instructor", className: "text-redpen border-redpen/40" },
   ai: { label: "AI suggests", className: "text-ink border-ink/40" },
   code: { label: "Code decides", className: "text-foreground border-foreground/40" },
 };
@@ -23,7 +23,7 @@ const FLOW: { actor: Actor; title: string; body: string }[] = [
   {
     actor: "teacher",
     title: "Set up the course, add an exam",
-    body: "One course per class, joined once with a code. Add an exam and upload its question paper, plus the marking scheme if the school has one. Science, maths, or Hindi.",
+    body: "One course per section, joined once with a code. Add a quiz, mid-sem or end-sem, and upload its question paper, plus your marking scheme if you have one.",
   },
   {
     actor: "ai",
@@ -69,21 +69,14 @@ const FAQ = [
       "Only the flagged ones: where the model was less than sure, the handwriting was hard to read, the verdict didn't match the marks, or partial marks were given on an all-or-nothing step. Everything else you can trust or spot-check.",
   },
   {
-    question: "Can it mark a Hindi paper?",
-    answer: (
-      <>
-        That's the plan: Hindi papers written fully in Hindi, read and quoted in Devanagari, for example{" "}
-        <span lang="hi" className="font-hand text-ink">
-          ऊर्जा का संरक्षण
-        </span>
-        . We're still testing how well each model reads Hindi handwriting.
-      </>
-    ),
+    question: "Which courses can it evaluate?",
+    answer:
+      "Answers written in English with steps or points to check: derivations and numericals in physics, maths and engineering, and theory answers marked by value points. A diagram is never marked on its own: a person has to look.",
   },
   {
-    question: "What happens to the students' answer sheets?",
+    question: "What happens to the students' answer books?",
     answer:
-      "Scans start after the front page, so no name, roll number or school is ever uploaded. A copy is only known as \u201cCopy 07\u201d. Scans stay in a private bucket, and students see their result only after you release it.",
+      "Scans start after the cover page, so no name, roll number or student ID is ever uploaded. A copy is only known as \u201cCopy 07\u201d. Scans stay in a private bucket, and students see their result only after you release it.",
   },
 ];
 
@@ -124,7 +117,7 @@ function Hero() {
     <section className="relative mx-auto grid max-w-6xl items-center gap-14 [&>*]:min-w-0 px-5 pt-10 pb-24 sm:px-8 lg:grid-cols-[1.05fr_1fr] lg:gap-10 lg:pt-16 lg:pb-32">
       <div>
         <Eyebrow className="animate-rise">
-          Pre-board season · Class 10 &amp; 12
+          End-semester season · College courses
         </Eyebrow>
         <h1 className="mt-6 font-display text-[clamp(2.9rem,7vw,5.4rem)] leading-[0.98] tracking-[-0.02em] text-balance">
           <TextAnimation delay={0.15}>Every mark,</TextAnimation>{" "}
@@ -134,7 +127,7 @@ function Hero() {
           </span>
         </h1>
         <p className="mt-8 max-w-xl text-lg leading-relaxed text-foreground/75 animate-rise" style={{ animationDelay: "0.6s" }}>
-          Touchstone marks handwritten answer sheets step by step, against the rubric you lock. Each mark quotes the student&rsquo;s
+          Touchstone evaluates handwritten answer books step by step, against the rubric you lock. Each mark quotes the student&rsquo;s
           own line as evidence, so you check the doubtful ones instead of the whole pile.
         </p>
         <div className="mt-10 flex flex-wrap items-center gap-3 animate-rise" style={{ animationDelay: "0.75s" }}>
@@ -245,7 +238,7 @@ function ThreeLayers() {
             </dl>
           </article>
           <article className="relative bg-card p-7">
-            <p className="font-mono text-[0.62rem] tracking-wider text-redpen uppercase">3 · Review · Teacher</p>
+            <p className="font-mono text-[0.62rem] tracking-wider text-redpen uppercase">3 · Review · Instructor</p>
             <h3 className="mt-3 text-lg font-semibold">Your word wins.</h3>
             <p className="mt-5 text-sm leading-relaxed text-foreground/70">
               This step has no flags, so it doesn&rsquo;t wait for you. When a step is flagged, you approve it or override the marks
@@ -275,7 +268,7 @@ function Questions() {
     <section id="questions" className="scroll-mt-8">
       <div className="mx-auto grid max-w-6xl gap-10 px-5 py-24 sm:px-8 lg:grid-cols-[1fr_1.6fr] lg:gap-16">
         <div>
-          <Eyebrow>Questions teachers ask</Eyebrow>
+          <Eyebrow>Questions instructors ask</Eyebrow>
           <h2 className="mt-4 font-display text-4xl leading-tight text-balance sm:text-5xl">No evidence, no mark.</h2>
           <p className="mt-5 max-w-sm leading-relaxed text-foreground/70">The rules are plain, and they are the same for every copy.</p>
         </div>
@@ -290,9 +283,9 @@ function ClosingCall() {
     <section className="border-t border-border">
       <div className="ruled mx-auto max-w-6xl border-x border-border px-5 py-20 [--margin:2.5rem] sm:px-8 sm:[--margin:4rem]">
         <div className="pl-8 sm:pl-16">
-          <p className="font-hand text-2xl text-redpen">Boards are a few months away.</p>
+          <p className="font-hand text-2xl text-redpen">Next semester starts in January.</p>
           <h2 className="mt-2 max-w-3xl font-display text-4xl leading-tight text-balance sm:text-5xl">
-            Mark the pile over the break. Show every student where the marks went.
+            Evaluate the pile over the break. Show every student where the marks went.
           </h2>
           <div className="mt-10 flex flex-wrap gap-3">
             <Link href="/sign-in" className={cn(buttonVariants({ size: "lg" }), "group h-12 gap-2 px-6 text-[0.95rem]")}>

@@ -7,15 +7,15 @@ import { DeskStrip } from "@/components/teacher/desk-strip";
 import { ExamSheet } from "@/components/teacher/exam-sheet";
 import { JoinCode } from "@/components/teacher/join-code";
 import { NewItemButton } from "@/components/teacher/new-item-button";
-import { LANGUAGE_LABEL, SUBJECT_LABEL } from "@/lib/exam-progress";
+import { TERM_LABEL, yearLabel } from "@/lib/exam-progress";
 import { deskCounts, examHref, loadCourse, splitTitle } from "@/lib/teacher-desk";
 
-export async function generateMetadata({ params }: PageProps<"/teacher/courses/[courseId]">): Promise<Metadata> {
+export async function generateMetadata({ params }: PageProps<"/instructor/courses/[courseId]">): Promise<Metadata> {
   const row = await loadCourse((await params).courseId);
   return { title: row ? splitTitle(row.course.title).name : "Course" };
 }
 
-export default async function CoursePage({ params }: PageProps<"/teacher/courses/[courseId]">) {
+export default async function CoursePage({ params }: PageProps<"/instructor/courses/[courseId]">) {
   const { courseId } = await params;
   const row = await loadCourse(courseId);
   if (!row) notFound();
@@ -27,7 +27,7 @@ export default async function CoursePage({ params }: PageProps<"/teacher/courses
   return (
     <main id="main" className="mx-auto max-w-6xl px-5 pt-8 pb-24 sm:px-8 lg:pt-10">
       <nav aria-label="Breadcrumb" className="animate-fade">
-        <Link href="/teacher" className="inline-flex items-center gap-1.5 text-sm text-foreground/70 hover:text-foreground">
+        <Link href="/instructor" className="inline-flex items-center gap-1.5 text-sm text-foreground/70 hover:text-foreground">
           <ArrowLeft className="size-4" aria-hidden="true" />
           Your courses
         </Link>
@@ -36,15 +36,15 @@ export default async function CoursePage({ params }: PageProps<"/teacher/courses
       <header className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
         <div className="min-w-0">
           <p className="font-mono text-[0.68rem] tracking-[0.18em] text-muted-foreground uppercase animate-rise">
-            {SUBJECT_LABEL[course.subject]} · Class {course.classLevel}
-            {course.section ? ` · Section ${course.section}` : ""} · {course.academicYear.replace("-", "–")}
+            <span translate="no">{course.code}</span> · {TERM_LABEL[course.term]} · {yearLabel(course.academicYear)}
+            {course.section ? ` · Section ${course.section}` : ""}
           </p>
           <h1 className="mt-3 font-display text-[clamp(2.4rem,5vw,3.75rem)] leading-[1.02] tracking-[-0.015em] text-balance animate-rise" style={{ animationDelay: "0.06s" }}>
             {name}
           </h1>
           <p className="mt-3 text-lg text-foreground/75 animate-rise" style={{ animationDelay: "0.12s" }}>
-            {exams.length} {exams.length === 1 ? "exam" : "exams"} · {students} {students === 1 ? "student" : "students"} joined ·{" "}
-            {LANGUAGE_LABEL[course.language]}
+            {exams.length} {exams.length === 1 ? "exam" : "exams"} · {students} {students === 1 ? "student" : "students"} joined
+            {course.department ? <> · {course.department}</> : null}
             {note ? <span className="text-muted-foreground"> · {note}</span> : null}
           </p>
         </div>

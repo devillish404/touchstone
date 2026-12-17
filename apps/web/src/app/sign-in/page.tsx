@@ -29,19 +29,20 @@ async function loadDesks(): Promise<Desk[]> {
     data.myCopies(student),
   ]);
   const name = (title?: string) => (title ? title.replace(/\s*\(.*\)$/, "") : "None yet");
+  const courseName = (c?: { code: string; title: string }) => (c ? `${c.code} ${name(c.title)}` : "None yet");
   const firstCopy = studentCopies[0];
   const copyExam = studentExams.find((e) => e.id === firstCopy?.copy.examId);
 
   return [
     {
       user: teacher,
-      href: "/teacher",
+      href: "/instructor",
       tone: "redpen",
-      title: "Teacher",
-      heading: "I’m a teacher",
-      can: ["Run a course for each class you teach", "Lock the rubric, review only flagged marks", "Release results to the class"],
+      title: "Instructor",
+      heading: "I’m an instructor",
+      can: ["Run a course for each section you teach", "Lock the rubric, review only flagged marks", "Release results when you’re ready"],
       facts: [
-        { k: "Course", v: `${name(teacherCourses[0]?.course.title)} · ${teacherCourses[0]?.exams ?? 0} exams` },
+        { k: "Course", v: courseName(teacherCourses[0]?.course) },
         { k: "Join code", v: teacherCourses[0]?.course.joinCode ?? "—" },
       ],
     },
@@ -51,9 +52,9 @@ async function loadDesks(): Promise<Desk[]> {
       tone: "ink",
       title: "Student",
       heading: "I’m a student",
-      can: ["Join your class\u2019s course with its code", "Upload your answer copy for each exam", "See every mark with its quote"],
+      can: ["Join your course once with its code", "Upload your answer copy for each exam", "See every mark with its quote"],
       facts: [
-        { k: "Course", v: name(studentCourses[0]?.course.title) },
+        { k: "Course", v: courseName(studentCourses[0]?.course) },
         { k: "Your copy", v: firstCopy ? `${firstCopy.copy.label} · ${name(copyExam?.title)}` : "Not uploaded" },
       ],
     },

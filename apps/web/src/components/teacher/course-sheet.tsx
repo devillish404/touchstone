@@ -4,13 +4,13 @@ import Link from "next/link";
 
 import { JoinCode } from "@/components/teacher/join-code";
 import { ProgressMarks } from "@/components/teacher/progress-marks";
-import { LANGUAGE_LABEL, NEXT_ACTION, SUBJECT_LABEL, examStages, nextStage } from "@/lib/exam-progress";
+import { NEXT_ACTION, TERM_FIGURE, TERM_LABEL, examStages, nextStage, yearLabel } from "@/lib/exam-progress";
 import { courseHref, deskCounts, examHref, splitTitle, type CourseRow } from "@/lib/teacher-desk";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /**
- * One course as a pile of sheets: the class and section in the margin, the
+ * One course as a pile of sheets: the term and section in the margin, the
  * course's join code, and a ruled register of its exams.
  */
 export function CourseSheet({ row, index = 0 }: { row: CourseRow; index?: number }) {
@@ -27,18 +27,23 @@ export function CourseSheet({ row, index = 0 }: { row: CourseRow; index?: number
 
       <div className="margin-rule relative border border-border shadow-[0_22px_44px_-30px_oklch(0.3_0.05_60/0.55)] [--margin:4.5rem] sm:[--margin:6rem] dark:shadow-[0_22px_50px_-24px_oklch(0_0_0/0.8)]">
         <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] sm:grid-cols-[6rem_minmax(0,1fr)]">
-          {/* margin: class and section */}
+          {/* margin: term and section */}
           <div className="flex flex-col items-center pt-6" aria-hidden="true">
-            <span className="font-mono text-[0.55rem] tracking-widest text-muted-foreground uppercase">Class</span>
-            <span className="mt-1 font-display text-4xl leading-none tabular-nums sm:text-5xl">{course.classLevel}</span>
-            {course.section ? <span className="mt-2 font-hand text-2xl leading-none font-bold text-redpen">{course.section}</span> : null}
+            <span className="font-mono text-[0.55rem] tracking-widest text-muted-foreground uppercase">Sem</span>
+            <span className="mt-1 font-display text-4xl leading-none tabular-nums sm:text-5xl">{TERM_FIGURE[course.term]}</span>
+            {course.section ? (
+              <span className="mt-3 border border-border px-1.5 py-0.5 font-mono text-[0.6rem] tracking-wider text-muted-foreground uppercase">
+                Sec {course.section}
+              </span>
+            ) : null}
           </div>
 
           <div className="min-w-0 px-5 pt-6 pb-6 sm:px-8">
             <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-5">
               <div className="min-w-0">
                 <p className="font-mono text-[0.62rem] tracking-[0.16em] text-muted-foreground uppercase">
-                  {SUBJECT_LABEL[course.subject]} · {LANGUAGE_LABEL[course.language]} · {course.academicYear.replace("-", "–")}
+                  <span translate="no">{course.code}</span> · {TERM_LABEL[course.term]} · {yearLabel(course.academicYear)}
+                  {course.section ? ` · Section ${course.section}` : ""}
                 </p>
                 <h2 id={`course-${course.id}`} className="mt-2 font-display text-[1.85rem] leading-tight text-balance sm:text-4xl">
                   <Link href={href} className="outline-none hover:underline hover:decoration-gold hover:decoration-2 hover:underline-offset-[6px] focus-visible:underline">

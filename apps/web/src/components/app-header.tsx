@@ -7,7 +7,7 @@ import { LogoMark } from "@/components/logo";
 import { ModeToggle } from "@/components/mode-toggle";
 
 const ROLE = {
-  teacher: { label: "Teacher desk", home: "/teacher", className: "text-redpen border-redpen/40" },
+  teacher: { label: "Instructor desk", home: "/instructor", className: "text-redpen border-redpen/40" },
   student: { label: "Student desk", home: "/student", className: "text-ink border-ink/40" },
 } as const satisfies Record<string, { label: string; home: Route; className: string }>;
 
