@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Wordmark } from "@/components/logo";
 import { ModeToggle } from "@/components/mode-toggle";
 import { TouchstoneArt } from "@/components/touchstone-art";
-import { data, type Exam, type User } from "@/lib/data";
+import { data, type User } from "@/lib/data";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -22,12 +22,15 @@ type Desk = {
 
 async function loadDesks(): Promise<Desk[]> {
   const [teacher, student] = await Promise.all([data.me("teacher"), data.me("student")]);
-  const [teacherExams, studentExams, studentCopies] = await Promise.all([
-    data.listExams(teacher),
+  const [teacherCourses, studentCourses, studentExams, studentCopies] = await Promise.all([
+    data.listCourses(teacher),
+    data.listCourses(student),
     data.listExams(student),
     data.myCopies(student),
   ]);
-  const firstTitle = (exams: Exam[]) => exams[0]?.title.replace(/\s*\(.*\)$/, "") ?? "None yet";
+  const name = (title?: string) => (title ? title.replace(/\s*\(.*\)$/, "") : "None yet");
+  const firstCopy = studentCopies[0];
+  const copyExam = studentExams.find((e) => e.id === firstCopy?.copy.examId);
 
   return [
     {
@@ -36,10 +39,10 @@ async function loadDesks(): Promise<Desk[]> {
       tone: "redpen",
       title: "Teacher",
       heading: "I’m a teacher",
-      can: ["Lock the rubric", "Review only the flagged marks", "Release results to the class"],
+      can: ["Run a course for each class you teach", "Lock the rubric, review only flagged marks", "Release results to the class"],
       facts: [
-        { k: "Exams", v: `${teacherExams.length} · ${firstTitle(teacherExams)}` },
-        { k: "Join code", v: teacherExams[0]?.joinCode ?? "—" },
+        { k: "Course", v: `${name(teacherCourses[0]?.course.title)} · ${teacherCourses[0]?.exams ?? 0} exams` },
+        { k: "Join code", v: teacherCourses[0]?.course.joinCode ?? "—" },
       ],
     },
     {
@@ -48,10 +51,10 @@ async function loadDesks(): Promise<Desk[]> {
       tone: "ink",
       title: "Student",
       heading: "I’m a student",
-      can: ["Upload your answer copy", "See every mark with its quote", "Find where the marks went"],
+      can: ["Join your class\u2019s course with its code", "Upload your answer copy for each exam", "See every mark with its quote"],
       facts: [
-        { k: "Exam", v: firstTitle(studentExams) },
-        { k: "Your copy", v: studentCopies[0]?.copy.label ?? "Not uploaded" },
+        { k: "Course", v: name(studentCourses[0]?.course.title) },
+        { k: "Your copy", v: firstCopy ? `${firstCopy.copy.label} · ${name(copyExam?.title)}` : "Not uploaded" },
       ],
     },
   ];
@@ -169,7 +172,7 @@ export default async function SignInPage() {
             Whose desk is this?
           </h1>
           <p className="mt-4 max-w-md text-lg leading-relaxed text-foreground/75 animate-rise" style={{ animationDelay: "0.16s" }}>
-            Pick your side of the desk. Both are shared demo logins on a synthetic exam, so look around freely.
+            Pick your side of the desk. Both are shared demo logins on a synthetic course, so look around freely.
           </p>
 
           <div className="mt-10 grid gap-5">

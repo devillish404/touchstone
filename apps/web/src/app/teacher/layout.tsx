@@ -1,0 +1,16 @@
+import { AppHeader } from "@/components/app-header";
+
+export default function TeacherLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="grain min-h-svh">
+      <a
+        href="#main"
+        className="sr-only z-50 bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+      >
+        Skip to content
+      </a>
+      <AppHeader role="teacher" />
+      {children}
+    </div>
+  );
+}

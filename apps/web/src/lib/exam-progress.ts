@@ -1,0 +1,78 @@
+import type { CopySummary, Exam, Rubric } from "@/lib/data";
+
+/**
+ * Where an exam stands, for display only. Every number here is a count of
+ * records the API returned; no marks or totals are worked out in the web app.
+ */
+export type StageKey = "paper" | "rubric" | "copies" | "review" | "results";
+
+export type Stage = {
+  key: StageKey;
+  label: string;
+  detail: string;
+  done: boolean;
+};
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+export function examStages(exam: Exam, rubric: Rubric | undefined, copies: CopySummary[]): Stage[] {
+  const flagged = copies.reduce((n, c) => n + (c.flaggedCount ?? 0), 0);
+  const marked = copies.filter((c) => c.copy.status === "marked" || c.copy.status === "needs_review").length;
+  const inPipeline = copies.filter((c) => ["uploaded", "reading", "marking"].includes(c.copy.status)).length;
+
+  const rubricDetail: Record<Rubric["status"], string> = {
+    drafting: "AI is drafting",
+    draft: `Draft v${rubric?.version ?? 1} · not locked`,
+    locked: `Locked · v${rubric?.version ?? 1}`,
+    failed: "Drafting failed",
+  };
+
+  return [
+    {
+      key: "paper",
+      label: "Question paper",
+      detail: exam.questionPaperKey ? "Uploaded" : "Not uploaded",
+      done: Boolean(exam.questionPaperKey),
+    },
+    {
+      key: "rubric",
+      label: "Rubric",
+      detail: rubric ? rubricDetail[rubric.status] : "Not started",
+      done: rubric?.status === "locked",
+    },
+    {
+      key: "copies",
+      label: "Copies",
+      detail: copies.length === 0 ? "None yet" : inPipeline > 0 ? `${plural(copies.length, "copy", "copies")} · ${inPipeline} being read` : `${plural(copies.length, "copy", "copies")} marked`,
+      done: copies.length > 0 && inPipeline === 0 && marked === copies.length,
+    },
+    {
+      key: "review",
+      label: "Review",
+      detail: copies.length === 0 ? "Nothing yet" : flagged > 0 ? `${plural(flagged, "mark")} flagged` : "All clear",
+      done: copies.length > 0 && flagged === 0,
+    },
+    {
+      key: "results",
+      label: "Results",
+      detail: exam.resultsReleased ? "Released" : "Not released",
+      done: exam.resultsReleased,
+    },
+  ];
+}
+
+/** The first stage that isn't done: what the teacher should do next. */
+export function nextStage(stages: Stage[]): Stage | undefined {
+  return stages.find((s) => !s.done);
+}
+
+export const NEXT_ACTION: Record<StageKey, string> = {
+  paper: "Upload the question paper",
+  rubric: "Draft and lock the rubric",
+  copies: "Upload the class's copies",
+  review: "Review the flagged marks",
+  results: "Release results to the class",
+};
+
+export const SUBJECT_LABEL = { science: "Science", maths: "Maths", hindi: "Hindi" } as const;
+export const LANGUAGE_LABEL = { en: "English", hi: "Hindi" } as const;

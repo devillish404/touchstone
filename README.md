@@ -15,7 +15,9 @@ Built for **Winter Hacks** (WeMakeDevs x AWS Builder Center), 17–20 Dec 2026.
 | Plan, rules checklist, architecture | ✅ Done ([docs/](docs/)) |
 | Web app scaffold (Next.js + Turborepo + shadcn/ui) | ✅ Builds and type-checks |
 | Landing page (design system: paper, red pen, gold; see [docs/DESIGN.md](docs/DESIGN.md)) | ✅ Done |
-| Demo sign-in (one shared teacher login, one shared student login) | ✅ Done; teacher and student pages are placeholders. Real Cognito sign-in ⏳ Planned |
+| Demo sign-in (one shared teacher login, one shared student login) | ✅ Done; the student page is a placeholder. Real Cognito sign-in ⏳ Planned |
+| Courses in the contract (a class + subject holding many exams; students join a course with its code) | ✅ Schemas, fixture and docs |
+| Teacher screens: your courses, a course and its exams, marking progress (fixture data) | ✅ Done; creating courses and exams waits for the backend, the exam page is a placeholder |
 | Shared contract (Zod schemas: rubric, marks, API) | ✅ Written and checked against a synthetic fixture ([docs/CONTRACT.md](docs/CONTRACT.md)) |
 | PDF → page images (pdf.js, runs locally, 11 tests) | ✅ Works locally; not yet on Lambda |
 | AWS backend (SAM, Lambda, Step Functions, S3, DynamoDB, Cognito) | ⏳ Planned |
@@ -35,11 +37,12 @@ In India, winter is pre-board season. Schools hold Class 10 and 12 pre-boards in
 
 ## What it does (target)
 
-1. **Rubric from the question paper.** The teacher uploads the school's question paper (and the marking scheme, if there is one). AI drafts a step-by-step rubric and suggests extra points that would earn marks. The teacher edits it and **locks** it.
-2. **Marks a whole class.** The teacher uploads scanned copies. Touchstone reads the handwriting (English, or Hindi for Hindi papers), splits it by question, and marks every rubric step.
-3. **No evidence, no mark.** Each step gets full, partial or no marks, a **quote from the student's answer**, a confidence level and a mistake tag (omitted, wrong concept, calculation slip, incomplete, missing unit).
-4. **Asks only when unsure.** Low-confidence marks are flagged. The teacher reviews only those, with the scan beside the marks, and approves or overrides them.
-5. **Where marks were lost.** Each student gets a report showing the step, the reason and the evidence. The class gets a heatmap of which steps everyone missed, plus weak topics ahead of the boards.
+1. **Courses and exams.** The teacher makes a course for each class and subject (e.g. Class 10 B Science) and shares its join code; students join once. Each exam (unit test, pre-board…) lives inside its course.
+2. **Rubric from the question paper.** The teacher uploads the school's question paper (and the marking scheme, if there is one). AI drafts a step-by-step rubric and suggests extra points that would earn marks. The teacher edits it and **locks** it.
+3. **Marks a whole class.** The teacher uploads scanned copies. Touchstone reads the handwriting (English, or Hindi for Hindi papers), splits it by question, and marks every rubric step.
+4. **No evidence, no mark.** Each step gets full, partial or no marks, a **quote from the student's answer**, a confidence level and a mistake tag (omitted, wrong concept, calculation slip, incomplete, missing unit).
+5. **Asks only when unsure.** Low-confidence marks are flagged. The teacher reviews only those, with the scan beside the marks, and approves or overrides them.
+6. **Where marks were lost.** Each student gets a report showing the step, the reason and the evidence. The class gets a heatmap of which steps everyone missed, plus weak topics ahead of the boards.
 
 ## How it decides
 
@@ -193,7 +196,7 @@ These are real minors' papers.
 - [Zod](https://zod.dev) (MIT) for the shared schemas; [tsx](https://github.com/privatenumber/tsx) (MIT) to run TypeScript scripts.
 - [pdf.js](https://github.com/mozilla/pdf.js) (Apache-2.0) to render PDF pages; [@napi-rs/canvas](https://github.com/Brooooooklyn/canvas) (MIT) to draw and encode page images.
 - UI: [shadcn/ui](https://ui.shadcn.com) (MIT), [Base UI](https://base-ui.com) (MIT), [Lucide](https://lucide.dev) icons (ISC).
-- [VengeanceUI](https://github.com/Ashutoshx11/VengeanceUI) (MIT): `stagger-text`, `animated-number` and `faq-accordion` (restyled), in `packages/ui/src/components`. They use [framer-motion](https://github.com/motiondivision/motion) (MIT).
+- [VengeanceUI](https://github.com/Ashutoshx11/VengeanceUI) (MIT): `stagger-text`, `animated-number`, `faq-accordion` and `copy-button` (restyled), in `packages/ui/src/components`. They use [framer-motion](https://github.com/motiondivision/motion) (MIT).
 - Fonts from Google Fonts, all under the SIL Open Font License: [Gloock](https://fonts.google.com/specimen/Gloock), [Mukta](https://fonts.google.com/specimen/Mukta), [Kalam](https://fonts.google.com/specimen/Kalam), [Martian Mono](https://fonts.google.com/specimen/Martian+Mono).
 - Agent skills (instructions for AI coding tools, not app code): vercel-labs/agent-skills, shadcn/ui, vercel/turborepo.
 - Planned, and credited here once added: [OpenUI](https://github.com/thesysdev/openui) (MIT) for the teacher chat.

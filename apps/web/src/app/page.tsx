@@ -22,8 +22,8 @@ const ACTOR: Record<Actor, { label: string; className: string }> = {
 const FLOW: { actor: Actor; title: string; body: string }[] = [
   {
     actor: "teacher",
-    title: "Upload the question paper",
-    body: "Add the marking scheme too if the school has one. Science, maths, or a Hindi paper written fully in Hindi.",
+    title: "Set up the course, add an exam",
+    body: "One course per class, joined once with a code. Add an exam and upload its question paper, plus the marking scheme if the school has one. Science, maths, or Hindi.",
   },
   {
     actor: "ai",

@@ -1,14 +1,17 @@
 import answersJson from "@fixtures/demo/answers.json";
 import copyJson from "@fixtures/demo/copy.json";
+import courseJson from "@fixtures/demo/course.json";
+import enrolmentsJson from "@fixtures/demo/enrolments.json";
 import examJson from "@fixtures/demo/exam.json";
+import moreExamsJson from "@fixtures/demo/more-exams.json";
 import resultJson from "@fixtures/demo/result.json";
 import rubricJson from "@fixtures/demo/rubric.json";
 import transcriptJson from "@fixtures/demo/transcript.json";
 import usersJson from "@fixtures/demo/users.json";
-import { Answer, Copy, Exam, Result, Rubric, SCHEMA_VERSION, Transcript, User } from "@touchstone/shared";
+import { Answer, Copy, Course, CourseEnrolment, Exam, Result, Rubric, SCHEMA_VERSION, Transcript, User } from "@touchstone/shared";
 import { z } from "zod";
 
-import type { CopySummary, DataSource } from "./source";
+import type { CopySummary, CourseSummary, DataSource } from "./source";
 
 /**
  * Fixture mode: the recorded, synthetic demo data in fixtures/demo.
@@ -26,7 +29,9 @@ function parseFixture<T extends z.ZodType>(name: string, schema: T, file: unknow
 }
 
 const users = parseFixture("users.json", z.array(User), usersJson);
-const exams = [parseFixture("exam.json", Exam, examJson)];
+const courses = [parseFixture("course.json", Course, courseJson)];
+const enrolments = parseFixture("enrolments.json", z.array(CourseEnrolment), enrolmentsJson);
+const exams = [parseFixture("exam.json", Exam, examJson), ...parseFixture("more-exams.json", z.array(Exam), moreExamsJson)];
 const rubrics = [parseFixture("rubric.json", Rubric, rubricJson)];
 const copies = [parseFixture("copy.json", Copy, copyJson)];
 const transcripts = [parseFixture("transcript.json", Transcript, transcriptJson)];
@@ -48,10 +53,32 @@ export const fixtureSource: DataSource = {
     return user;
   },
 
+  async listCourses(user) {
+    const mine =
+      user.role === "teacher"
+        ? courses.filter((c) => c.ownerId === user.id)
+        : courses.filter((c) => enrolments.some((en) => en.courseId === c.id && en.studentId === user.id));
+    return mine.map(
+      (course): CourseSummary => ({
+        course,
+        exams: exams.filter((e) => e.courseId === course.id).length,
+        students: enrolments.filter((en) => en.courseId === course.id).length,
+      }),
+    );
+  },
+
+  async getCourse(courseId) {
+    return courses.find((c) => c.id === courseId);
+  },
+
+  async listCourseExams(courseId) {
+    return exams.filter((e) => e.courseId === courseId).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  },
+
   async listExams(user) {
     if (user.role === "teacher") return exams.filter((e) => e.ownerId === user.id);
-    const joined = new Set(copies.filter((c) => c.studentId === user.id).map((c) => c.examId));
-    return exams.filter((e) => joined.has(e.id));
+    const joined = new Set(enrolments.filter((en) => en.studentId === user.id).map((en) => en.courseId));
+    return exams.filter((e) => e.courseId !== undefined && joined.has(e.courseId));
   },
 
   async getExam(examId) {

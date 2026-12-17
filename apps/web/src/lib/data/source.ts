@@ -1,4 +1,4 @@
-import type { Answer, Copy, CopyDetail, CopySummary, Exam, Result, Rubric, User } from "@touchstone/shared";
+import type { Answer, Copy, CopyDetail, CopySummary, Course, CourseSummary, Exam, Result, Rubric, User } from "@touchstone/shared";
 
 /**
  * Everything the screens can ask for. One function per API endpoint in
@@ -14,6 +14,9 @@ import type { Answer, Copy, CopyDetail, CopySummary, Exam, Result, Rubric, User 
 export type DataSource = {
   mode: "fixture" | "live";
   me(role: User["role"]): Promise<User>;
+  listCourses(user: User): Promise<CourseSummary[]>;
+  getCourse(courseId: string): Promise<Course | undefined>;
+  listCourseExams(courseId: string): Promise<Exam[]>;
   listExams(user: User): Promise<Exam[]>;
   getExam(examId: string): Promise<Exam | undefined>;
   getRubric(examId: string): Promise<Rubric | undefined>;
@@ -22,4 +25,4 @@ export type DataSource = {
   getCopy(copyId: string): Promise<CopyDetail | undefined>;
 };
 
-export type { Answer, Copy, CopyDetail, CopySummary, Exam, Result, Rubric, User };
+export type { Answer, Copy, CopyDetail, CopySummary, Course, CourseSummary, Exam, Result, Rubric, User };
