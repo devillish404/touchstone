@@ -233,7 +233,8 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: dist/draft-rubric
-      Timeout: 300
+      # A long paper is a long reply (up to 16k tokens), possibly twice after a retry.
+      Timeout: 900
       Policies:
         - DynamoDBCrudPolicy: { TableName: !Ref Table }
         - S3ReadPolicy: { BucketName: !Ref Bucket }
@@ -276,7 +277,8 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: dist/split
-      Timeout: 120
+      # Splitting a full answer book can be a 16k-token reply, possibly twice after a retry.
+      Timeout: 900
       Policies:
         - DynamoDBCrudPolicy: { TableName: !Ref Table }
         - S3ReadPolicy: { BucketName: !Ref Bucket }
@@ -292,7 +294,8 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: dist/mark
-      Timeout: 120
+      # Marking + feedback, each possibly retried once; page images make the first call slower.
+      Timeout: 600
       Policies:
         - DynamoDBCrudPolicy: { TableName: !Ref Table }
         - S3ReadPolicy: { BucketName: !Ref Bucket }
@@ -329,3 +332,21 @@ Resources:
         - LambdaInvokePolicy: { FunctionName: !Ref MarkFunction }
         - LambdaInvokePolicy: { FunctionName: !Ref FinishFunction }
 
+Outputs:
+  # What the web app needs (apps/web/.env) and what scripts read. No secrets here.
+  ApiUrl:
+    Description: Base URL of the HTTP API
+    Value: !Sub https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com
+  Region:
+    Value: !Ref AWS::Region
+  UserPoolId:
+    Value: !Ref UserPool
+  WebClientId:
+    Description: Cognito app client for the web app (no secret)
+    Value: !Ref WebClient
+  BucketName:
+    Value: !Ref Bucket
+  TableName:
+    Value: !Ref Table
+  StateMachineArn:
+    Value: !Ref MarkingPipeline

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Answer, Result, Rubric, type ModelMarking, type ModelSplit } from "@touchstone/shared";
+import { Answer, Result, Rubric, type ModelMarking, type ModelRubricDraft, type ModelSplit } from "@touchstone/shared";
 import { loadFixture } from "../fixtures";
 import type { FixtureLookup } from "./fixture";
 
@@ -8,6 +8,7 @@ import type { FixtureLookup } from "./fixture";
  * - mark  "<copyId>/<questionId>": the proposals stored in result.json
  * - split "<copyId>": the answers in answers.json, by question number
  * - feedback "<copyId>/<questionId>": the feedback stored in result.json
+ * - draft_rubric (any exam): the demo rubric, as the model would have drafted it
  * A key for any other copy id falls back to the recorded copy, so fixture mode works for every upload.
  */
 export function fixtureLookup(set = "demo"): FixtureLookup {
@@ -29,8 +30,22 @@ export function fixtureLookup(set = "demo"): FixtureLookup {
   };
   replies.set(`split:${result.copyId}`, split);
 
+  const draft: ModelRubricDraft = {
+    questions: rubric.questions.map((q) => ({
+      number: q.number,
+      section: q.section ?? null,
+      kind: q.kind,
+      text: q.text,
+      topic: q.topic,
+      maxMarks: q.maxMarks,
+      choiceGroup: q.choiceGroup ?? null,
+      steps: q.steps.map(({ id: _id, source, ...step }) => ({ ...step, source: source === "scheme" ? "scheme" : "ai_suggested" })),
+    })),
+  };
+
   // Any copy replays the demo recording: "<anyCopyId>/q2" falls back to "<demoCopyId>/q2".
   return (task, key) => {
+    if (task === "draft_rubric") return draft;
     const exact = replies.get(`${task}:${key}`);
     if (exact !== undefined) return exact;
     const [, ...rest] = key.split("/");

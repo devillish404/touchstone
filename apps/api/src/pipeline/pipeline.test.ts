@@ -158,3 +158,26 @@ test("failReasonOf copes with a cause that isn't JSON", () => {
   assert.equal(failReasonOf({ Error: "States.Timeout", Cause: "took too long" }), "States.Timeout: took too long");
   assert.equal(failReasonOf(undefined), "Unknown error");
 });
+
+describe("rubric drafting (fixture mode)", () => {
+  test("drafts the demo rubric for any exam, with ids and step totals checked", async () => {
+    const { draftRubric } = await import("./draft-rubric");
+    const deps = await demoDeps();
+    const paperKey = `uploads/${exam.id}/question_paper/p.pdf`;
+    await deps.store.putExam({ ...exam, questionPaperKey: paperKey });
+    await deps.files.put(paperKey, new TextEncoder().encode("%PDF-1.7"), "application/pdf");
+    await deps.store.putRubric({ id: "r2", examId: exam.id, version: 2, status: "drafting", choiceRule: "first_attempted", questions: [], createdAt: "2026-12-18T09:00:00Z" });
+    const drafted = await draftRubric(deps, { examId: exam.id, version: 2 }, twoPages);
+    assert.equal(drafted.status, "draft");
+    assert.deepEqual(drafted.questions.map((q) => q.number), rubric.questions.map((q) => q.number));
+    assert.equal(drafted.questions[1]!.steps[0]!.id, "q2-s1");
+  });
+
+  test("a draft whose steps don't add up is reported, so the model can fix it", async () => {
+    const { draftProblems } = await import("./draft-rubric");
+    const problems = draftProblems({
+      questions: [{ number: "1", section: null, kind: "short", text: "?", topic: "t", maxMarks: 2, choiceGroup: null, steps: [{ kind: "point", description: "x", marks: 1, acceptable: [], partialAllowed: false, source: "ai_suggested" }] }],
+    });
+    assert.deepEqual(problems, ["Question 1: steps add up to 1, but it is worth 2"]);
+  });
+});

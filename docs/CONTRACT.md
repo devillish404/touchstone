@@ -107,7 +107,7 @@ The code is `apps/api/src/marking/`.
 `uploaded` → `reading` → `marking` → `needs_review` → `marked`. Any stage can end in `failed`, with a `failReason`.
 
 1. The student (or the teacher, for them) asks for an upload link. The browser PUTs the PDF straight to S3.
-2. `POST /exams/{examId}/copies` with the key starts the Step Functions pipeline: PDF to page images → read → split → mark each question → check → total.
+2. `POST /exams/{examId}/copies` with the key starts the Step Functions pipeline (the PDF must already be in S3, or the call fails with `validation_failed`). Copies are labelled in upload order: "Copy 01", "Copy 02"…. If the pipeline can't start, the copy is saved as `failed` and the call returns `pipeline_failed`; re-mark it to try again. The pipeline: PDF to page images → read → split → mark each question → check → total.
 
 ## Who sees what
 
@@ -117,7 +117,7 @@ The code is `apps/api/src/marking/`.
 
 ## API
 
-All routes need a Cognito login. The full list, with request and response schemas, is `endpoints` in `api.ts`. Every error has the shape `{ "error": { "code", "message", "issues"? } }`, and the codes are listed in `ErrorCode`.
+All routes need a Cognito login. Send the **ID token** (not the access token) as `Authorization: Bearer <token>`: only the ID token carries the email the API needs. The role is the person's Cognito group, `teacher` or `student`; a login with neither gets `unauthorized`. The full list, with request and response schemas, is `endpoints` in `api.ts`. Every error has the shape `{ "error": { "code", "message", "issues"? } }`, and the codes are listed in `ErrorCode`.
 
 | Call | Who | Sends → Gets |
 | --- | --- | --- |
