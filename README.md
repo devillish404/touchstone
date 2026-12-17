@@ -14,6 +14,7 @@ Built for **Winter Hacks** (WeMakeDevs x AWS Builder Center), 17–20 Dec 2026.
 | --- | --- |
 | Plan, rules checklist, architecture | ✅ Done ([docs/](docs/)) |
 | Web app scaffold (Next.js + Turborepo + shadcn/ui) | ✅ Builds and type-checks |
+| Landing page (design system: paper, red pen, gold) | ✅ Done; links to a placeholder sign-in page |
 | Shared contract (Zod schemas: rubric, marks, API) | ✅ Written and checked against a synthetic fixture ([docs/CONTRACT.md](docs/CONTRACT.md)) |
 | PDF → page images (pdf.js, runs locally, 11 tests) | ✅ Works locally; not yet on Lambda |
 | AWS backend (SAM, Lambda, Step Functions, S3, DynamoDB, Cognito) | ⏳ Planned |
@@ -65,7 +66,7 @@ To redraw after changes: `node scripts/architecture.cjs docs/architecture.svg`, 
 | --- | --- |
 | Monorepo | Turborepo, npm workspaces (scaffolded with Better-T-Stack) |
 | Web app | Next.js 16 (App Router), React 19, TypeScript |
-| UI | Tailwind CSS 4, shadcn/ui on Base UI (`packages/ui`); planned: VengeanceUI components, OpenUI for the teacher chat |
+| UI | Tailwind CSS 4, shadcn/ui on Base UI (`packages/ui`), VengeanceUI components, framer-motion; planned: OpenUI for the teacher chat |
 | Hosting | **AWS Amplify Hosting** |
 | Login | **Amazon Cognito** |
 | API | **Amazon API Gateway** + **AWS Lambda** (Node.js 22, TypeScript) |
@@ -190,9 +191,11 @@ These are real minors' papers.
 - Scaffolded with [Better-T-Stack](https://github.com/AmanVarshney01/create-better-t-stack) (MIT).
 - [Zod](https://zod.dev) (MIT) for the shared schemas; [tsx](https://github.com/privatenumber/tsx) (MIT) to run TypeScript scripts.
 - [pdf.js](https://github.com/mozilla/pdf.js) (Apache-2.0) to render PDF pages; [@napi-rs/canvas](https://github.com/Brooooooklyn/canvas) (MIT) to draw and encode page images.
-- UI: [shadcn/ui](https://ui.shadcn.com) (MIT), [Base UI](https://base-ui.com) (MIT).
+- UI: [shadcn/ui](https://ui.shadcn.com) (MIT), [Base UI](https://base-ui.com) (MIT), [Lucide](https://lucide.dev) icons (ISC).
+- [VengeanceUI](https://github.com/Ashutoshx11/VengeanceUI) (MIT): `stagger-text`, `animated-number` and `faq-accordion` (restyled), in `packages/ui/src/components`. They use [framer-motion](https://github.com/motiondivision/motion) (MIT).
+- Fonts from Google Fonts, all under the SIL Open Font License: [Gloock](https://fonts.google.com/specimen/Gloock), [Mukta](https://fonts.google.com/specimen/Mukta), [Kalam](https://fonts.google.com/specimen/Kalam), [Martian Mono](https://fonts.google.com/specimen/Martian+Mono).
 - Agent skills (instructions for AI coding tools, not app code): vercel-labs/agent-skills, shadcn/ui, vercel/turborepo.
-- Planned, and credited here once added: [VengeanceUI](https://www.vengenceui.com) components, [OpenUI](https://github.com/thesysdev/openui) (MIT) for the teacher chat.
+- Planned, and credited here once added: [OpenUI](https://github.com/thesysdev/openui) (MIT) for the teacher chat.
 
 ## Licence
 

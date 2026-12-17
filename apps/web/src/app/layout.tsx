@@ -1,40 +1,41 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Gloock, Kalam, Martian_Mono, Mukta } from "next/font/google";
 
 import "../index.css";
-import Header from "@/components/header";
 import Providers from "@/components/providers";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+const gloock = Gloock({ variable: "--font-gloock", weight: "400", subsets: ["latin"] });
+const mukta = Mukta({
+  variable: "--font-mukta",
+  weight: ["300", "400", "500", "600", "700"],
+  subsets: ["latin", "devanagari"],
 });
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const kalam = Kalam({ variable: "--font-kalam", weight: ["300", "400", "700"], subsets: ["latin", "devanagari"] });
+const martian = Martian_Mono({ variable: "--font-martian", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "touchstone",
-  description: "touchstone",
+  title: { default: "Touchstone: every mark, with its proof", template: "%s · Touchstone" },
+  description:
+    "Touchstone marks handwritten answer sheets step by step against the rubric a teacher locks. Every mark quotes the student's own line.",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
-        <Providers>
-          <div className="grid grid-rows-[auto_1fr] h-svh">
-            <Header />
-            {children}
-          </div>
-        </Providers>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${gloock.variable} ${mukta.variable} ${kalam.variable} ${martian.variable}`}
+    >
+      <body className="antialiased">
+        <Providers>{children}</Providers>
       </body>
     </html>
   );
 }
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f5f0e5" },
+    { media: "(prefers-color-scheme: dark)", color: "#14161b" },
+  ],
+};
