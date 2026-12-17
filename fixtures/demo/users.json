@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "data": [
+    {
+      "id": "teacher-mock-1",
+      "role": "teacher",
+      "displayName": "Ms. Kavya Rao (demo)",
+      "email": "teacher.demo@example.com"
+    },
+    {
+      "id": "student-mock-7",
+      "role": "student",
+      "displayName": "Aarav Mehta (demo)",
+      "email": "student7.demo@example.com"
+    }
+  ]
+}

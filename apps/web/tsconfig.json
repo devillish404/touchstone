@@ -21,7 +21,8 @@
     ],
     "paths": {
       "@/*": ["./src/*"],
-      "@touchstone/ui/*": ["../../packages/ui/src/*"]
+      "@touchstone/ui/*": ["../../packages/ui/src/*"],
+      "@fixtures/*": ["../../fixtures/*"]
     }
   },
   "include": [
