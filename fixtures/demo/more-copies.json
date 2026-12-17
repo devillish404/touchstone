@@ -1,0 +1,299 @@
+{
+  "schemaVersion": 2,
+  "note": "Synthetic class list for Quiz 1 (recorded listCopies rows). No real students.",
+  "data": [
+    {
+      "copy": {
+        "id": "copy-01",
+        "examId": "exam-demo",
+        "studentId": "student-mock-1",
+        "label": "Copy 01",
+        "status": "marked",
+        "pdfKey": "exams/exam-demo/copies/copy-01.pdf",
+        "pages": [
+          {
+            "index": 0,
+            "imageKey": "exams/exam-demo/copies/copy-01/page-0.webp",
+            "width": 1654,
+            "height": 2339
+          },
+          {
+            "index": 1,
+            "imageKey": "exams/exam-demo/copies/copy-01/page-1.webp",
+            "width": 1654,
+            "height": 2339
+          }
+        ],
+        "uploadedBy": "student-mock-1",
+        "uploadedAt": "2026-12-18T09:01:00Z",
+        "updatedAt": "2026-12-18T09:06:00Z"
+      },
+      "total": 6,
+      "maxTotal": 6,
+      "flaggedCount": 0
+    },
+    {
+      "copy": {
+        "id": "copy-02",
+        "examId": "exam-demo",
+        "studentId": "student-mock-2",
+        "label": "Copy 02",
+        "status": "marked",
+        "pdfKey": "exams/exam-demo/copies/copy-02.pdf",
+        "pages": [
+          {
+            "index": 0,
+            "imageKey": "exams/exam-demo/copies/copy-02/page-0.webp",
+            "width": 1654,
+            "height": 2339
+          },
+          {
+            "index": 1,
+            "imageKey": "exams/exam-demo/copies/copy-02/page-1.webp",
+            "width": 1654,
+            "height": 2339
+          }
+        ],
+        "uploadedBy": "student-mock-2",
+        "uploadedAt": "2026-12-18T09:02:00Z",
+        "updatedAt": "2026-12-18T09:07:00Z"
+      },
+      "total": 4.5,
+      "maxTotal": 6,
+      "flaggedCount": 0
+    },
+    {
+      "copy": {
+        "id": "copy-03",
+        "examId": "exam-demo",
+        "studentId": "student-mock-3",
+        "label": "Copy 03",
+        "status": "needs_review",
+        "pdfKey": "exams/exam-demo/copies/copy-03.pdf",
+        "pages": [
+          {
+            "index": 0,
+            "imageKey": "exams/exam-demo/copies/copy-03/page-0.webp",
+            "width": 1654,
+            "height": 2339
+          },
+          {
+            "index": 1,
+            "imageKey": "exams/exam-demo/copies/copy-03/page-1.webp",
+            "width": 1654,
+            "height": 2339
+          }
+        ],
+        "uploadedBy": "student-mock-3",
+        "uploadedAt": "2026-12-18T09:03:00Z",
+        "updatedAt": "2026-12-18T09:08:00Z"
+      },
+      "total": 3,
+      "maxTotal": 6,
+      "flaggedCount": 2
+    },
+    {
+      "copy": {
+        "id": "copy-04",
+        "examId": "exam-demo",
+        "studentId": "student-mock-4",
+        "label": "Copy 04",
+        "status": "marked",
+        "pdfKey": "exams/exam-demo/copies/copy-04.pdf",
+        "pages": [
+          {
+            "index": 0,
+            "imageKey": "exams/exam-demo/copies/copy-04/page-0.webp",
+            "width": 1654,
+            "height": 2339
+          },
+          {
+            "index": 1,
+            "imageKey": "exams/exam-demo/copies/copy-04/page-1.webp",
+            "width": 1654,
+            "height": 2339
+          }
+        ],
+        "uploadedBy": "teacher-mock-1",
+        "uploadedAt": "2026-12-18T09:04:00Z",
+        "updatedAt": "2026-12-18T09:09:00Z"
+      },
+      "total": 5.5,
+      "maxTotal": 6,
+      "flaggedCount": 0
+    },
+    {
+      "copy": {
+        "id": "copy-05",
+        "examId": "exam-demo",
+        "studentId": "student-mock-5",
+        "label": "Copy 05",
+        "status": "marking",
+        "pdfKey": "exams/exam-demo/copies/copy-05.pdf",
+        "pages": [
+          {
+            "index": 0,
+            "imageKey": "exams/exam-demo/copies/copy-05/page-0.webp",
+            "width": 1654,
+            "height": 2339
+          },
+          {
+            "index": 1,
+            "imageKey": "exams/exam-demo/copies/copy-05/page-1.webp",
+            "width": 1654,
+            "height": 2339
+          }
+        ],
+        "uploadedBy": "student-mock-5",
+        "uploadedAt": "2026-12-18T09:20:00Z",
+        "updatedAt": "2026-12-18T09:25:00Z"
+      }
+    },
+    {
+      "copy": {
+        "id": "copy-06",
+        "examId": "exam-demo",
+        "studentId": "student-mock-6",
+        "label": "Copy 06",
+        "status": "failed",
+        "pdfKey": "exams/exam-demo/copies/copy-06.pdf",
+        "pages": [],
+        "uploadedBy": "student-mock-6",
+        "uploadedAt": "2026-12-18T09:21:00Z",
+        "updatedAt": "2026-12-18T09:26:00Z",
+        "failReason": "SplitError: Page 3 of the PDF could not be opened. Ask for a fresh scan."
+      }
+    },
+    {
+      "copy": {
+        "id": "copy-08",
+        "examId": "exam-demo",
+        "studentId": "student-mock-8",
+        "label": "Copy 08",
+        "status": "reading",
+        "pdfKey": "exams/exam-demo/copies/copy-08.pdf",
+        "pages": [
+          {
+            "index": 0,
+            "imageKey": "exams/exam-demo/copies/copy-08/page-0.webp",
+            "width": 1654,
+            "height": 2339
+          },
+          {
+            "index": 1,
+            "imageKey": "exams/exam-demo/copies/copy-08/page-1.webp",
+            "width": 1654,
+            "height": 2339
+          }
+        ],
+        "uploadedBy": "student-mock-8",
+        "uploadedAt": "2026-12-18T09:24:00Z",
+        "updatedAt": "2026-12-18T09:29:00Z"
+      }
+    },
+    {
+      "copy": {
+        "id": "copy-09",
+        "examId": "exam-demo",
+        "studentId": "student-mock-9",
+        "label": "Copy 09",
+        "status": "marked",
+        "pdfKey": "exams/exam-demo/copies/copy-09.pdf",
+        "pages": [
+          {
+            "index": 0,
+            "imageKey": "exams/exam-demo/copies/copy-09/page-0.webp",
+            "width": 1654,
+            "height": 2339
+          },
+          {
+            "index": 1,
+            "imageKey": "exams/exam-demo/copies/copy-09/page-1.webp",
+            "width": 1654,
+            "height": 2339
+          }
+        ],
+        "uploadedBy": "teacher-mock-1",
+        "uploadedAt": "2026-12-18T09:05:00Z",
+        "updatedAt": "2026-12-18T09:10:00Z"
+      },
+      "total": 2,
+      "maxTotal": 6,
+      "flaggedCount": 0
+    },
+    {
+      "copy": {
+        "id": "copy-10",
+        "examId": "exam-demo",
+        "studentId": "student-mock-10",
+        "label": "Copy 10",
+        "status": "uploaded",
+        "pdfKey": "exams/exam-demo/copies/copy-10.pdf",
+        "pages": [],
+        "uploadedBy": "teacher-mock-1",
+        "uploadedAt": "2026-12-18T09:26:00Z",
+        "updatedAt": "2026-12-18T09:31:00Z"
+      }
+    },
+    {
+      "copy": {
+        "id": "copy-11",
+        "examId": "exam-demo",
+        "studentId": "student-mock-11",
+        "label": "Copy 11",
+        "status": "needs_review",
+        "pdfKey": "exams/exam-demo/copies/copy-11.pdf",
+        "pages": [
+          {
+            "index": 0,
+            "imageKey": "exams/exam-demo/copies/copy-11/page-0.webp",
+            "width": 1654,
+            "height": 2339
+          },
+          {
+            "index": 1,
+            "imageKey": "exams/exam-demo/copies/copy-11/page-1.webp",
+            "width": 1654,
+            "height": 2339
+          }
+        ],
+        "uploadedBy": "student-mock-11",
+        "uploadedAt": "2026-12-18T09:07:00Z",
+        "updatedAt": "2026-12-18T09:12:00Z"
+      },
+      "total": 4,
+      "maxTotal": 6,
+      "flaggedCount": 1
+    },
+    {
+      "copy": {
+        "id": "copy-12",
+        "examId": "exam-demo",
+        "studentId": "student-mock-12",
+        "label": "Copy 12",
+        "status": "marked",
+        "pdfKey": "exams/exam-demo/copies/copy-12.pdf",
+        "pages": [
+          {
+            "index": 0,
+            "imageKey": "exams/exam-demo/copies/copy-12/page-0.webp",
+            "width": 1654,
+            "height": 2339
+          },
+          {
+            "index": 1,
+            "imageKey": "exams/exam-demo/copies/copy-12/page-1.webp",
+            "width": 1654,
+            "height": 2339
+          }
+        ],
+        "uploadedBy": "student-mock-12",
+        "uploadedAt": "2026-12-18T09:08:00Z",
+        "updatedAt": "2026-12-18T09:13:00Z"
+      },
+      "total": 6,
+      "maxTotal": 6,
+      "flaggedCount": 0
+    }
+  ]
+}
