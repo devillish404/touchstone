@@ -21,6 +21,12 @@ Touchstone marks handwritten answer sheets (science, maths, Hindi) step by step 
 4. **All AI calls go through the model gateway** (one module, Bedrock Converse API). Model output is checked with Zod and never trusted unchecked.
 5. **Fixture mode must keep working.** The app runs with no AWS on recorded outputs.
 
+## Design (every web screen)
+- **Follow [docs/DESIGN.md](docs/DESIGN.md)**: the "examiner's desk" look (paper, blue ink, red pen, gold proof; dark = the touchstone). The landing page is the reference.
+- Use the tokens and utilities in `packages/ui/src/styles/globals.css` (`ink`, `redpen`, `gold`, `.ruled`, `.grain`, `.streak`, `font-display`, `font-hand`…). No new colours, fonts or rounded "card soup".
+- Colour says who wrote it: ink = student/AI, red pen = teacher, gold = evidence, plain foreground = code.
+- Check light + dark, desktop + mobile, and run the `web-design-guidelines` skill before showing a page. Each page is shown to the human and approved before it is committed.
+
 ## Privacy (hard rules)
 - Answer sheets are real minors' data. **Never** commit real scans, student names, roll numbers or school names. Only synthetic samples go in `fixtures/`.
 - Never commit `.env` files, AWS keys or tokens. Never print secrets in logs or chat.

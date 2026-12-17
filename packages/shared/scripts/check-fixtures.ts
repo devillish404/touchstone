@@ -3,7 +3,7 @@
  * hang together (the same rules the API applies). Run from the repo root:
  *   npm run check-fixtures
  */
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { z } from "zod";
 import {
@@ -14,6 +14,7 @@ import {
   Rubric,
   SCHEMA_VERSION,
   Transcript,
+  User,
   finalStepMarks,
   rubricMaxMarks,
   stepNeedsReview,
@@ -63,6 +64,14 @@ for (const dir of readdirSync(fixturesRoot, { withFileTypes: true }).filter((d) 
   const answers = load(dir, "answers.json", schemas["answers.json"]);
   const result = load(dir, "result.json", schemas["result.json"]);
   if (!exam || !rubric || !copy || !transcript || !answers || !result) continue;
+
+  // users.json is optional: mock accounts for the demo.
+  if (existsSync(join(fixturesRoot, dir, "users.json"))) {
+    const users = load(dir, "users.json", z.array(User));
+    const ids = new Set(users?.map((u) => u.id));
+    if (users && !ids.has(exam.ownerId)) fail(dir, `exam owner ${exam.ownerId} is not in users.json`);
+    if (users && !ids.has(copy.studentId)) fail(dir, `student ${copy.studentId} is not in users.json`);
+  }
 
   if (rubricMaxMarks(rubric) !== exam.maxMarks) {
     fail(dir, `rubric adds up to ${rubricMaxMarks(rubric)}, exam is worth ${exam.maxMarks}`);

@@ -14,7 +14,8 @@ Built for **Winter Hacks** (WeMakeDevs x AWS Builder Center), 17–20 Dec 2026.
 | --- | --- |
 | Plan, rules checklist, architecture | ✅ Done ([docs/](docs/)) |
 | Web app scaffold (Next.js + Turborepo + shadcn/ui) | ✅ Builds and type-checks |
-| Landing page (design system: paper, red pen, gold) | ✅ Done; links to a placeholder sign-in page |
+| Landing page (design system: paper, red pen, gold; see [docs/DESIGN.md](docs/DESIGN.md)) | ✅ Done |
+| Demo sign-in (one shared teacher login, one shared student login) | ✅ Done; teacher and student pages are placeholders. Real Cognito sign-in ⏳ Planned |
 | Shared contract (Zod schemas: rubric, marks, API) | ✅ Written and checked against a synthetic fixture ([docs/CONTRACT.md](docs/CONTRACT.md)) |
 | PDF → page images (pdf.js, runs locally, 11 tests) | ✅ Works locally; not yet on Lambda |
 | AWS backend (SAM, Lambda, Step Functions, S3, DynamoDB, Cognito) | ⏳ Planned |

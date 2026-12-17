@@ -209,6 +209,16 @@
     background-color: oklch(0.22 0.012 258);
   }
 
+  /* Just the red margin line, for sheets that hold UI rather than handwriting. */
+  .margin-rule {
+    --margin: 3.5rem;
+    background-color: var(--card);
+    background-image: linear-gradient(to right, transparent calc(var(--margin) - 1px), var(--margin-rule) calc(var(--margin) - 1px), var(--margin-rule) var(--margin), transparent var(--margin));
+  }
+  .dark .margin-rule {
+    background-color: oklch(0.22 0.012 258);
+  }
+
   /* The gold streak a touchstone leaves. */
   .streak {
     background: linear-gradient(100deg, transparent 0%, var(--gold) 18%, oklch(0.88 0.1 90) 45%, var(--gold-deep) 75%, transparent 100%);
