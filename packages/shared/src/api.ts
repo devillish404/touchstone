@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { Id, S3Key, Timestamp } from "./common";
 import { User } from "./user";
-import { Exam, JoinCode } from "./exam";
-import { Course } from "./course";
+import { Exam } from "./exam";
+import { Course, JoinCode } from "./course";
 import { ChoiceRule, Question, Rubric } from "./rubric";
 import { Answer, Copy, Transcript } from "./copy";
 import { Result, ReviewDecision } from "./marks";
@@ -48,12 +48,12 @@ const list = <T extends z.ZodType>(item: T) => z.object({ items: z.array(item) }
 // ---------- Requests and responses ----------
 
 export const CreateCourseRequest = Course.pick({
+  code: true,
   title: true,
-  subject: true,
-  classLevel: true,
-  section: true,
+  department: true,
+  term: true,
   academicYear: true,
-  language: true,
+  section: true,
 });
 export type CreateCourseRequest = z.infer<typeof CreateCourseRequest>;
 
@@ -68,22 +68,18 @@ export const CourseSummary = z.object({
 });
 export type CourseSummary = z.infer<typeof CourseSummary>;
 
-export const CreateExamRequest = Exam.pick({ title: true, subject: true, classLevel: true, language: true, maxMarks: true }).extend({
-  /** The course the exam goes in. Optional only for compatibility; the app always sends it. */
-  courseId: Id.optional(),
-});
+export const CreateExamRequest = Exam.pick({ courseId: true, title: true, kind: true, maxMarks: true });
 export type CreateExamRequest = z.infer<typeof CreateExamRequest>;
 
 export const UpdateExamRequest = Exam.pick({
   title: true,
+  kind: true,
   maxMarks: true,
   questionPaperKey: true,
   markingSchemeKey: true,
 }).partial();
 export type UpdateExamRequest = z.infer<typeof UpdateExamRequest>;
 
-export const JoinExamRequest = z.object({ joinCode: JoinCode });
-export type JoinExamRequest = z.infer<typeof JoinExamRequest>;
 
 export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 
@@ -163,7 +159,7 @@ const TS = ["teacher", "student"] as const;
 export const endpoints = {
   me: { method: "GET", path: "/me", who: TS, request: null, response: User },
 
-  // Courses (a class + subject; students join a course with its code)
+  // Courses (one course offering for a term; students join a course with its code)
   createCourse: { method: "POST", path: "/courses", who: T, request: CreateCourseRequest, response: Course },
   listCourses: { method: "GET", path: "/courses", who: TS, request: null, response: list(CourseSummary) }, // teacher: own; student: joined
   getCourse: { method: "GET", path: "/courses/{courseId}", who: TS, request: null, response: Course },
@@ -172,10 +168,9 @@ export const endpoints = {
 
   // Exams
   createExam: { method: "POST", path: "/exams", who: T, request: CreateExamRequest, response: Exam },
-  listExams: { method: "GET", path: "/exams", who: TS, request: null, response: list(Exam) }, // teacher: own; student: joined
+  listExams: { method: "GET", path: "/exams", who: TS, request: null, response: list(Exam) }, // teacher: own; student: in joined courses
   getExam: { method: "GET", path: "/exams/{examId}", who: TS, request: null, response: Exam },
   updateExam: { method: "PATCH", path: "/exams/{examId}", who: T, request: UpdateExamRequest, response: Exam },
-  joinExam: { method: "POST", path: "/exams/join", who: S, request: JoinExamRequest, response: Exam }, // superseded by joinCourse
   releaseResults: { method: "POST", path: "/exams/{examId}/release", who: T, request: null, response: Exam },
 
   // Uploads (question paper, marking scheme, copies)

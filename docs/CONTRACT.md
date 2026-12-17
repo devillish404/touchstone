@@ -2,6 +2,10 @@
 
 The agreement between the web app (`apps/web`) and the API (`apps/api`). The code version is `packages/shared` (Zod schemas, imported by both sides as `@touchstone/shared`). If this file and the code disagree, the code wins; fix this file.
 
+## Version 2 (17 Dec 2026)
+
+Touchstone moved from schools to colleges. This was the one allowed breaking change, made on day 1 before any API stored data: `SCHEMA_VERSION` is now 2. `ClassLevel`, `Subject`, `Language`, `Enrolment`, `Exam.joinCode`, `Exam.subject`, `Exam.classLevel`, `Exam.language` and `POST /exams/join` are gone. `Course` now has a code, title, term and section, `Exam` has a `kind` and a required `courseId`, and papers are English only. From here on, the rules below apply again.
+
 ## Rules for changing the contract
 
 1. **Change the schema first**, in its own small pull request, before either side uses the change.
@@ -12,11 +16,11 @@ The agreement between the web app (`apps/web`) and the API (`apps/api`). The cod
 ## The big picture
 
 ```
-User (Cognito: teacher | student; all mock in the demo)
+User (Cognito: teacher | student; the teacher role is shown as "Instructor"; all mock in the demo)
  │
- Course (owner, title, subject, class, section?, academic year, join code)
+ Course (owner, code, title, department?, term, academic year, section?, join code)
  ├── CourseEnrolment (student joined with the course's code)
- └── Exam (course, owner, subject, class, language, maxMarks, question paper, marking scheme?)
+ └── Exam (course, owner, title, kind: quiz | midsem | endsem | assignment | other, maxMarks, question paper, marking scheme?)
       ├── Rubric (version, drafting → draft → locked, choiceRule)
       │     └── Question (number, section, kind, topic, maxMarks, choiceGroup?)
       │           └── Step (kind, description, marks, acceptable[], partialAllowed, source)
@@ -32,10 +36,10 @@ User (Cognito: teacher | student; all mock in the demo)
 
 | File | Holds |
 | --- | --- |
-| `common.ts` | ids, timestamps, marks (0.5 steps), page boxes, subjects, thresholds |
+| `common.ts` | ids, timestamps, marks (0.5 steps), page boxes, thresholds |
 | `user.ts` | `User`, `Role` |
-| `course.ts` | `Course`, `CourseEnrolment`, `AcademicYear` |
-| `exam.ts` | `Exam`, `JoinCode`, `Enrolment` (superseded by `CourseEnrolment`) |
+| `course.ts` | `Course`, `CourseEnrolment`, `JoinCode`, `Term`, `AcademicYear` |
+| `exam.ts` | `Exam`, `ExamKind` |
 | `rubric.ts` | `Rubric`, `Question`, `Step`, `ChoiceRule` |
 | `copy.ts` | `Copy`, `Page`, `Transcript`, `Word`, `Answer` |
 | `model.ts` | what the AI must return: `ModelProposal`, `ModelMarking`, `ModelRubricDraft`, `ModelTranscription`, `ModelSplit`, `ModelFeedback` |
@@ -74,7 +78,7 @@ Then:
 - **A question's marks** are the sum of its steps' final marks.
 - **Not attempted**: no model call, no steps, 0 marks.
 - **"OR" choices** (questions sharing a `choiceGroup`): exactly one side is `counted`.
-  - `first_attempted` (default): the side with the lowest `Answer.order`. This follows the usual board instruction that only the first attempt is marked; check it against the CBSE evaluator instructions.
+  - `first_attempted` (default): the side with the lowest `Answer.order`. This follows the common evaluation instruction that only the first attempt is marked; the instructor can switch to `best` per rubric.
   - `best`: the side with the most marks (on a tie, the first attempted).
   - If neither side was attempted, the first side in the rubric counts, with 0 marks.
 - **Total** is the sum over counted questions. **maxTotal** is `rubricMaxMarks(rubric)`, where each choice group counts once.
@@ -83,7 +87,7 @@ Then:
 
 ### Finding a quote
 
-1. Normalise both texts: Unicode NFC (important for Hindi), lower case, collapse spaces and line breaks, and treat look-alike symbols as the same (`×`/`x`, `−`/`-`, `Ω`/`ohm`).
+1. Normalise both texts: Unicode NFC, lower case, collapse spaces and line breaks, and treat look-alike symbols as the same (`×`/`x`, `−`/`-`, `Ω`/`ohm`).
 2. Look for an exact match first.
 3. Otherwise slide a window of the quote's length over the answer. A similarity of at least `QUOTE_MATCH_THRESHOLD` (0.85) counts as found.
 4. Record the matching word ids, so the review screen can highlight them on the scan.
@@ -105,10 +109,9 @@ Then:
 
 ## Who sees what
 
-- A **course** is one class studying one subject for a year, e.g. "Class 10 B Science, 2026-27". It holds that class's exams (unit tests, half-yearly, pre-boards). Every new exam belongs to a course (`Exam.courseId`).
-- A **teacher** sees only courses and exams they own, and every copy in them.
+- A **course** is one college course offering for one term, e.g. "EEE101 Electrical Sciences, Semester 1, 2026-27, Section 2". It holds that course's quizzes and exams (mid-sem, end-sem). Every exam belongs to a course (`Exam.courseId`). Answer books are in English.
+- A **teacher** (instructor) sees only courses and exams they own, and every copy in them.
 - A **student** joins a **course** once with its 6-character join code, and then sees every exam in it. They can upload their own copy to each exam and see only that copy, and its result only after the teacher has **released** that exam's results (otherwise `results_not_released`).
-- `Exam.joinCode` and `POST /exams/join` are kept so older data stays valid, but the app uses the course's code.
 
 ## API
 
@@ -122,11 +125,10 @@ All routes need a Cognito login. The full list, with request and response schema
 | `GET /courses/{courseId}` | both | → `Course` |
 | `POST /courses/join` | student | `{ joinCode }` → `Course` |
 | `GET /courses/{courseId}/exams` | both | → `Exam[]` |
-| `POST /exams` | teacher | `CreateExamRequest` (with `courseId`) → `Exam` |
-| `GET /exams` | both | → own (teacher) or joined (student) exams |
+| `POST /exams` | teacher | `CreateExamRequest` (`courseId`, title, kind, maxMarks) → `Exam` |
+| `GET /exams` | both | → own (teacher) or in joined courses (student) |
 | `GET /exams/{examId}` | both | → `Exam` |
 | `PATCH /exams/{examId}` | teacher | `UpdateExamRequest` → `Exam` |
-| `POST /exams/join` | student | `{ joinCode }` → `Exam` (superseded by `/courses/join`) |
 | `POST /exams/{examId}/release` | teacher | → `Exam` |
 | `POST /exams/{examId}/uploads` | both | `UploadUrlRequest` → `{ key, uploadUrl, expiresAt }` |
 | `POST /exams/{examId}/rubric/draft` | teacher | → `Rubric` (`drafting`; poll `GET`) |
@@ -146,17 +148,17 @@ All routes need a Cognito login. The full list, with request and response schema
 
 ## Measuring honestly
 
-For real, teacher-marked scripts, the teacher's paper marks are typed in per question (`TeacherMarks`). Each copy is put in `tune` or `test` **before** marking. Prompts may be improved on `tune` copies only. The number we report comes from `test` copies: exact match, within ±1 mark, and mean difference, overall and per question.
+For real answer books already evaluated by hand, the instructor's paper marks are typed in per question (`TeacherMarks`). Each copy is put in `tune` or `test` **before** marking. Prompts may be improved on `tune` copies only. The number we report comes from `test` copies: exact match, within ±1 mark, and mean difference, overall and per question.
 
 ## Privacy
 
 - The only real data is the answer scripts. Every account, name and email is mock data.
-- **Scans start after the front page**, so no name, roll number or school is ever uploaded. Copies are known by a `label` such as "Copy 07".
+- **Scans start after the cover page**, so no name, roll number or student ID is ever uploaded. Copies are known by a `label` such as "Copy 07".
 - Real scans live only in the private S3 bucket. They are never put in the repo, the video or `fixtures/`.
 
 ## Fixtures
 
-`fixtures/<name>/` holds one synthetic exam: `exam.json`, `rubric.json`, `copy.json`, `transcript.json`, `answers.json` and `result.json`. Optional: `users.json` (mock accounts), `course.json` (the course the exam is in), `enrolments.json` (who joined it) and `more-exams.json` (its other exams, with no copies yet). Each file is `{ "schemaVersion": 1, "data": … }`. `npm run check-fixtures` validates them and re-checks every total with the rules above. Fixture mode runs the app on these files with no AWS.
+`fixtures/<name>/` holds one synthetic exam: `exam.json`, `rubric.json`, `copy.json`, `transcript.json`, `answers.json` and `result.json`. Also `course.json` (the course the exam is in). Optional: `users.json` (mock accounts), `enrolments.json` (who joined the course) and `more-exams.json` (its other exams, with no copies yet). Each file is `{ "schemaVersion": 1, "data": … }`. `npm run check-fixtures` validates them and re-checks every total with the rules above. Fixture mode runs the app on these files with no AWS.
 
 ## Not in the contract yet
 

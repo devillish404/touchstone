@@ -1,14 +1,14 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "data": {
     "id": "course-demo",
     "ownerId": "teacher-mock-1",
-    "title": "Class 10 B Science (demo)",
-    "subject": "science",
-    "classLevel": 10,
-    "section": "B",
+    "code": "EEE101",
+    "title": "Electrical Sciences (demo)",
+    "department": "Electrical and Electronics",
+    "term": "semester_1",
     "academicYear": "2026-27",
-    "language": "en",
+    "section": "2",
     "joinCode": "WNTR26",
     "createdAt": "2026-12-18T08:00:00Z"
   }

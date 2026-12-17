@@ -5,7 +5,7 @@ import { Box, Id, PageIndex, S3Key, Timestamp } from "./common";
  * A copy is one student's answer script for one exam.
  *
  * Privacy: scans start AFTER the front page, so no name, roll number or
- * school is ever uploaded. The `label` ("Copy 07") is all the AI and the
+ * college ID is ever uploaded. The `label` ("Copy 07") is all the AI and the
  * review screen see.
  */
 
@@ -29,7 +29,7 @@ export const Copy = z.object({
   id: Id,
   examId: Id,
   studentId: Id,
-  label: z.string().min(1).max(40), // "Copy 07": never a name or roll number
+  label: z.string().min(1).max(40), // "Copy 07": never a name, roll number or student ID
   status: CopyStatus,
   pdfKey: S3Key,
   pages: z.array(Page).max(200), // empty until the PDF has been split into pages

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "data": [
     { "courseId": "course-demo", "studentId": "student-mock-7", "joinedAt": "2026-12-18T08:40:00Z" }
   ]

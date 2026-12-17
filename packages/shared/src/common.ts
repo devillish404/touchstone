@@ -7,8 +7,12 @@ import { z } from "zod";
  * renamed or removed, so stored data and fixtures stay valid.
  */
 
-/** Bumped only if a breaking change is ever unavoidable. Fixture files carry it. */
-export const SCHEMA_VERSION = 1;
+/**
+ * Bumped only if a breaking change is ever unavoidable. Fixture files carry it.
+ * v2 (17 Dec 2026): Touchstone moved from schools to colleges. Courses replace
+ * class levels and the fixed subject list; papers are English only.
+ */
+export const SCHEMA_VERSION = 2;
 
 /** Opaque id (DynamoDB key, Cognito sub, etc.). Never contains personal data. */
 export const Id = z.string().min(1).max(128);
@@ -22,7 +26,7 @@ export type Timestamp = z.infer<typeof Timestamp>;
 export const S3Key = z.string().min(1).max(1024);
 export type S3Key = z.infer<typeof S3Key>;
 
-/** Marks are never negative and move in half-mark steps, as in CBSE marking schemes. */
+/** Marks are never negative and move in half-mark steps, as most marking schemes do. */
 export const Marks = z.number().min(0).max(1000).multipleOf(0.5);
 export type Marks = z.infer<typeof Marks>;
 
@@ -37,15 +41,6 @@ export type Box = z.infer<typeof Box>;
 
 /** Page numbers start at 0. */
 export const PageIndex = z.int().min(0).max(500);
-
-export const Subject = z.enum(["science", "maths", "hindi"]);
-export type Subject = z.infer<typeof Subject>;
-
-export const Language = z.enum(["en", "hi"]);
-export type Language = z.infer<typeof Language>;
-
-export const ClassLevel = z.union([z.literal(10), z.literal(12)]);
-export type ClassLevel = z.infer<typeof ClassLevel>;
 
 /** How sure the model says it is. Code also lowers trust when the handwriting was hard to read. */
 export const Confidence = z.enum(["high", "medium", "low"]);

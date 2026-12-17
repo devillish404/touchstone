@@ -1,16 +1,16 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "data": [
     {
       "id": "teacher-mock-1",
       "role": "teacher",
-      "displayName": "Ms. Kavya Rao (demo)",
+      "displayName": "Demo instructor",
       "email": "teacher.demo@example.com"
     },
     {
       "id": "student-mock-7",
       "role": "student",
-      "displayName": "Aarav Mehta (demo)",
+      "displayName": "Demo student",
       "email": "student7.demo@example.com"
     }
   ]

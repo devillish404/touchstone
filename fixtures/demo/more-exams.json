@@ -1,30 +1,24 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "data": [
     {
-      "id": "exam-demo-pb2",
+      "id": "exam-demo-midsem",
       "courseId": "course-demo",
       "ownerId": "teacher-mock-1",
-      "title": "Pre-Board 2 (demo, synthetic)",
-      "subject": "science",
-      "classLevel": 10,
-      "language": "en",
-      "maxMarks": 80,
-      "joinCode": "PBXB26",
-      "questionPaperKey": "exams/exam-demo-pb2/question-paper.pdf",
+      "title": "Mid-semester exam (demo, synthetic)",
+      "kind": "midsem",
+      "maxMarks": 60,
+      "questionPaperKey": "exams/exam-demo-midsem/question-paper.pdf",
       "resultsReleased": false,
       "createdAt": "2026-12-19T09:00:00Z"
     },
     {
-      "id": "exam-demo-light",
+      "id": "exam-demo-endsem",
       "courseId": "course-demo",
       "ownerId": "teacher-mock-1",
-      "title": "Practice Test: Light (demo, synthetic)",
-      "subject": "science",
-      "classLevel": 10,
-      "language": "en",
-      "maxMarks": 20,
-      "joinCode": "LGTB26",
+      "title": "End-semester exam (demo, synthetic)",
+      "kind": "endsem",
+      "maxMarks": 100,
       "resultsReleased": false,
       "createdAt": "2026-12-19T10:00:00Z"
     }

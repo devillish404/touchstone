@@ -16,7 +16,7 @@ export const StepKind = z.enum([
   "unit",
   "diagram",
   "concept",
-  "point", // a value point, e.g. in Hindi or long theory answers
+  "point", // a value point, e.g. in long theory answers
   "other",
 ]);
 export type StepKind = z.infer<typeof StepKind>;
@@ -44,8 +44,8 @@ export type QuestionKind = z.infer<typeof QuestionKind>;
 export const Question = z
   .object({
     id: Id,
-    number: z.string().min(1).max(20), // as printed: "12", "12(b)", "३"
-    section: z.string().max(20).optional(), // "A" … "E" in CBSE papers
+    number: z.string().min(1).max(20), // as printed: "12", "12(b)", "4.ii"
+    section: z.string().max(20).optional(), // "Part A", "B"… if the paper has parts
     kind: QuestionKind,
     text: z.string().min(1).max(5000),
     topic: z.string().min(1).max(200), // used for weak topics and the heatmap
