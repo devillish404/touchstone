@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 2,
+  "note": "Synthetic: computed by computeAgreement from made-up instructor marks (scripts/demo-class-analytics.ts).",
+  "data": {
+    "examId": "exam-demo",
+    "rubricVersion": 1,
+    "split": "test",
+    "copies": 4,
+    "overall": {
+      "pairs": 12,
+      "exact": 0.8333,
+      "withinOne": 1,
+      "meanAbsDiff": 0.0833
+    },
+    "perQuestion": [
+      {
+        "pairs": 4,
+        "exact": 1,
+        "withinOne": 1,
+        "meanAbsDiff": 0,
+        "questionId": "q1"
+      },
+      {
+        "pairs": 4,
+        "exact": 0.75,
+        "withinOne": 1,
+        "meanAbsDiff": 0.125,
+        "questionId": "q2"
+      },
+      {
+        "pairs": 3,
+        "exact": 0.6667,
+        "withinOne": 1,
+        "meanAbsDiff": 0.1667,
+        "questionId": "q3a"
+      },
+      {
+        "pairs": 1,
+        "exact": 1,
+        "withinOne": 1,
+        "meanAbsDiff": 0,
+        "questionId": "q3b"
+      }
+    ],
+    "computedAt": "2026-12-18T09:30:00Z"
+  }
+}

@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 2,
+  "note": "Synthetic: computed by computeHeatmap over 8 made-up results (scripts/demo-class-analytics.ts).",
+  "data": {
+    "examId": "exam-demo",
+    "rubricVersion": 1,
+    "copies": 8,
+    "cells": [
+      {
+        "questionId": "q1",
+        "stepId": "q1-s1",
+        "topic": "Electricity",
+        "copies": 8,
+        "lost": 0.25
+      },
+      {
+        "questionId": "q2",
+        "stepId": "q2-s1",
+        "topic": "Ohm's law",
+        "copies": 8,
+        "lost": 0
+      },
+      {
+        "questionId": "q2",
+        "stepId": "q2-s2",
+        "topic": "Ohm's law",
+        "copies": 8,
+        "lost": 0.125
+      },
+      {
+        "questionId": "q2",
+        "stepId": "q2-s3",
+        "topic": "Ohm's law",
+        "copies": 8,
+        "lost": 0.5
+      },
+      {
+        "questionId": "q3a",
+        "stepId": "q3a-s1",
+        "topic": "Heating effect of current",
+        "copies": 5,
+        "lost": 0.6
+      },
+      {
+        "questionId": "q3a",
+        "stepId": "q3a-s2",
+        "topic": "Heating effect of current",
+        "copies": 5,
+        "lost": 0
+      },
+      {
+        "questionId": "q3b",
+        "stepId": "q3b-s1",
+        "topic": "Heating effect of current",
+        "copies": 3,
+        "lost": 0
+      },
+      {
+        "questionId": "q3b",
+        "stepId": "q3b-s2",
+        "topic": "Heating effect of current",
+        "copies": 3,
+        "lost": 0.6667
+      }
+    ],
+    "weakTopics": [
+      {
+        "topic": "Heating effect of current",
+        "lostMarks": 5,
+        "maxMarks": 16
+      },
+      {
+        "topic": "Electricity",
+        "lostMarks": 2,
+        "maxMarks": 8
+      },
+      {
+        "topic": "Ohm's law",
+        "lostMarks": 5,
+        "maxMarks": 24
+      }
+    ],
+    "mistakes": [
+      {
+        "mistake": "wrong_concept",
+        "steps": 3,
+        "lostMarks": 3
+      },
+      {
+        "mistake": "omitted",
+        "steps": 3,
+        "lostMarks": 3
+      },
+      {
+        "mistake": "calculation_slip",
+        "steps": 2,
+        "lostMarks": 2
+      },
+      {
+        "mistake": "missing_unit",
+        "steps": 3,
+        "lostMarks": 2
+      },
+      {
+        "mistake": "incomplete",
+        "steps": 3,
+        "lostMarks": 2
+      }
+    ],
+    "computedAt": "2026-12-18T09:30:00Z"
+  }
+}
