@@ -20,6 +20,8 @@ Built for **Winter Hacks** (WeMakeDevs x AWS Builder Center), 17–20 Dec 2026.
 | Instructor screens: your courses, a course and its exams, marking progress (fixture data) | ✅ Done; creating courses and exams waits for the backend, the exam page is a placeholder |
 | Shared contract (Zod schemas: rubric, marks, API) | ✅ Written and checked against a synthetic fixture ([docs/CONTRACT.md](docs/CONTRACT.md)) |
 | PDF → page images (pdf.js, runs locally, 11 tests) | ✅ Works locally; not yet on Lambda |
+| Marking rules in code: quote check, step flags, OR choices, totals | ✅ Works locally (tests rebuild the demo result exactly); not yet on Lambda |
+| Model gateway (Bedrock Converse, Zod-checked replies, one retry, fixture mode) | ✅ Works in fixture mode (tests); first live Bedrock call not yet made |
 | AWS backend (SAM, Lambda, Step Functions, S3, DynamoDB, Cognito) | ⏳ Planned |
 | Handwriting reading + step marking (Bedrock, Textract) | ⏳ Planned |
 | Screens: rubric editor, review, student report, class heatmap | ⏳ Planned |
@@ -194,6 +196,7 @@ These are real students' answer books.
 
 - Scaffolded with [Better-T-Stack](https://github.com/AmanVarshney01/create-better-t-stack) (MIT).
 - [Zod](https://zod.dev) (MIT) for the shared schemas; [tsx](https://github.com/privatenumber/tsx) (MIT) to run TypeScript scripts.
+- [AWS SDK for JavaScript v3](https://github.com/aws/aws-sdk-js-v3) (Apache-2.0) to call Bedrock.
 - [pdf.js](https://github.com/mozilla/pdf.js) (Apache-2.0) to render PDF pages; [@napi-rs/canvas](https://github.com/Brooooooklyn/canvas) (MIT) to draw and encode page images.
 - UI: [shadcn/ui](https://ui.shadcn.com) (MIT), [Base UI](https://base-ui.com) (MIT), [Lucide](https://lucide.dev) icons (ISC).
 - [VengeanceUI](https://github.com/Ashutoshx11/VengeanceUI) (MIT): `stagger-text`, `animated-number`, `faq-accordion` and `copy-button` (restyled), in `packages/ui/src/components`. They use [framer-motion](https://github.com/motiondivision/motion) (MIT).
