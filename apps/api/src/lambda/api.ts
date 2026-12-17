@@ -31,6 +31,8 @@ const handlers = makeHandlers({
 });
 
 export async function handler(event: APIGatewayProxyEventV2WithJWTAuthorizer): Promise<APIGatewayProxyStructuredResultV2> {
+  // CORS preflight (its own route, no authorizer). API Gateway adds the CORS headers from the template.
+  if (event.requestContext.http.method === "OPTIONS") return { statusCode: 204 };
   const claims = (event.requestContext.authorizer?.jwt?.claims ?? {}) as Record<string, unknown>;
   const body = event.body && event.isBase64Encoded ? Buffer.from(event.body, "base64").toString("utf8") : event.body;
   const res = await route(

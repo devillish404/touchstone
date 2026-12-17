@@ -227,6 +227,16 @@ Resources:
             ApiId: !Ref HttpApi
             Path: /{proxy+}
             Method: ANY
+        # Browsers send the CORS preflight without a token; without this route the
+        # authorizer on ANY answers it 401 and every call from the web app fails.
+        Preflight:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /{proxy+}
+            Method: OPTIONS
+            Auth:
+              Authorizer: NONE
 
   # Drafts a rubric from the question paper (invoked asynchronously by the API).
   DraftRubricFunction:
