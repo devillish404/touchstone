@@ -9,7 +9,8 @@
     "test": "tsx --test \"src/**/*.test.ts\"",
     "pdf:pages": "tsx scripts/pdf-pages.ts",
     "model:smoke": "tsx scripts/model-smoke.ts",
-    "bundle": "tsx scripts/bundle.ts"
+    "bundle": "tsx scripts/bundle.ts",
+    "deploy": "npm run bundle && sam deploy"
   },
   "dependencies": {
     "@aws-sdk/client-bedrock-runtime": "^3.1192.0",
