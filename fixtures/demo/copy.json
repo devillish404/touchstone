@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "data": {
+    "id": "copy-07",
+    "examId": "exam-demo",
+    "studentId": "student-mock-7",
+    "label": "Copy 07",
+    "status": "needs_review",
+    "pdfKey": "exams/exam-demo/copies/copy-07.pdf",
+    "pages": [
+      { "index": 0, "imageKey": "exams/exam-demo/copies/copy-07/page-0.webp", "width": 1654, "height": 2339 },
+      { "index": 1, "imageKey": "exams/exam-demo/copies/copy-07/page-1.webp", "width": 1654, "height": 2339 }
+    ],
+    "uploadedBy": "student-mock-7",
+    "uploadedAt": "2026-12-18T09:00:00Z",
+    "updatedAt": "2026-12-18T09:06:00Z"
+  }
+}

@@ -1,0 +1,247 @@
+{
+  "schemaVersion": 1,
+  "data": {
+    "copyId": "copy-07",
+    "examId": "exam-demo",
+    "rubricId": "rubric-demo",
+    "rubricVersion": 1,
+    "questions": [
+      {
+        "questionId": "q1",
+        "attempted": true,
+        "counted": true,
+        "steps": [
+          {
+            "stepId": "q1-s1",
+            "proposal": {
+              "stepId": "q1-s1",
+              "verdict": "full",
+              "marks": 1,
+              "evidence": {
+                "type": "quote",
+                "text": "(c)"
+              },
+              "confidence": "high",
+              "mistake": null,
+              "reason": "Chose (c) ohm, the correct option."
+            },
+            "generatedBy": {
+              "modelId": "fixture",
+              "promptVersion": "mark-v1",
+              "at": "2026-12-18T09:05:30Z"
+            },
+            "check": {
+              "found": true,
+              "wordIds": [
+                "p0-w1"
+              ],
+              "minOcrConfidence": 0.95
+            },
+            "marks": 1,
+            "flags": []
+          }
+        ],
+        "marks": 1,
+        "maxMarks": 1,
+        "needsReview": false
+      },
+      {
+        "questionId": "q2",
+        "attempted": true,
+        "counted": true,
+        "steps": [
+          {
+            "stepId": "q2-s1",
+            "proposal": {
+              "stepId": "q2-s1",
+              "verdict": "full",
+              "marks": 1,
+              "evidence": {
+                "type": "quote",
+                "text": "V = IR"
+              },
+              "confidence": "high",
+              "mistake": null,
+              "reason": "Writes Ohm's law correctly."
+            },
+            "generatedBy": {
+              "modelId": "fixture",
+              "promptVersion": "mark-v1",
+              "at": "2026-12-18T09:05:30Z"
+            },
+            "check": {
+              "found": true,
+              "wordIds": [
+                "p0-w3",
+                "p0-w4",
+                "p0-w5"
+              ],
+              "minOcrConfidence": 0.95
+            },
+            "marks": 1,
+            "flags": []
+          },
+          {
+            "stepId": "q2-s2",
+            "proposal": {
+              "stepId": "q2-s2",
+              "verdict": "full",
+              "marks": 1,
+              "evidence": {
+                "type": "quote",
+                "text": "R = V/I = 12/3"
+              },
+              "confidence": "high",
+              "mistake": null,
+              "reason": "Substitutes 12 V and 3 A."
+            },
+            "generatedBy": {
+              "modelId": "fixture",
+              "promptVersion": "mark-v1",
+              "at": "2026-12-18T09:05:30Z"
+            },
+            "check": {
+              "found": true,
+              "wordIds": [
+                "p0-w6",
+                "p0-w7",
+                "p0-w8",
+                "p0-w9",
+                "p0-w10"
+              ],
+              "minOcrConfidence": 0.95
+            },
+            "marks": 1,
+            "flags": []
+          },
+          {
+            "stepId": "q2-s3",
+            "proposal": {
+              "stepId": "q2-s3",
+              "verdict": "partial",
+              "marks": 0.5,
+              "evidence": {
+                "type": "quote",
+                "text": "R = 4"
+              },
+              "confidence": "high",
+              "mistake": "missing_unit",
+              "reason": "Correct value, but the unit (Ω) is missing."
+            },
+            "generatedBy": {
+              "modelId": "fixture",
+              "promptVersion": "mark-v1",
+              "at": "2026-12-18T09:05:30Z"
+            },
+            "check": {
+              "found": true,
+              "wordIds": [
+                "p0-w11",
+                "p0-w12",
+                "p0-w13"
+              ],
+              "minOcrConfidence": 0.95
+            },
+            "marks": 0.5,
+            "flags": []
+          }
+        ],
+        "marks": 2.5,
+        "maxMarks": 3,
+        "needsReview": false,
+        "feedback": "Method and value are right. Always write the unit: R = 4 Ω."
+      },
+      {
+        "questionId": "q3a",
+        "attempted": true,
+        "counted": true,
+        "steps": [
+          {
+            "stepId": "q3a-s1",
+            "proposal": {
+              "stepId": "q3a-s1",
+              "verdict": "partial",
+              "marks": 0.5,
+              "evidence": {
+                "type": "quote",
+                "text": "Heat produced depends on current"
+              },
+              "confidence": "medium",
+              "mistake": "incomplete",
+              "reason": "Mentions current but not that H is proportional to I², R and t."
+            },
+            "generatedBy": {
+              "modelId": "fixture",
+              "promptVersion": "mark-v1",
+              "at": "2026-12-18T09:05:30Z"
+            },
+            "check": {
+              "found": true,
+              "wordIds": [
+                "p1-w15",
+                "p1-w16",
+                "p1-w17",
+                "p1-w18",
+                "p1-w19"
+              ],
+              "minOcrConfidence": 0.72
+            },
+            "marks": 0.5,
+            "flags": [
+              "uncertain",
+              "hard_to_read"
+            ]
+          },
+          {
+            "stepId": "q3a-s2",
+            "proposal": {
+              "stepId": "q3a-s2",
+              "verdict": "full",
+              "marks": 1,
+              "evidence": {
+                "type": "quote",
+                "text": "H = I²Rt"
+              },
+              "confidence": "high",
+              "mistake": null,
+              "reason": "Writes H = I²Rt."
+            },
+            "generatedBy": {
+              "modelId": "fixture",
+              "promptVersion": "mark-v1",
+              "at": "2026-12-18T09:05:30Z"
+            },
+            "check": {
+              "found": true,
+              "wordIds": [
+                "p1-w20",
+                "p1-w21",
+                "p1-w22"
+              ],
+              "minOcrConfidence": 0.95
+            },
+            "marks": 1,
+            "flags": []
+          }
+        ],
+        "marks": 1.5,
+        "maxMarks": 2,
+        "needsReview": true,
+        "feedback": "State the full law: heat is proportional to the square of the current, the resistance and the time."
+      },
+      {
+        "questionId": "q3b",
+        "attempted": false,
+        "counted": false,
+        "steps": [],
+        "marks": 0,
+        "maxMarks": 2,
+        "needsReview": false
+      }
+    ],
+    "total": 5,
+    "maxTotal": 6,
+    "flaggedCount": 1,
+    "computedAt": "2026-12-18T09:06:00Z"
+  }
+}
