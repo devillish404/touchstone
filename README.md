@@ -14,7 +14,7 @@ Built for **Winter Hacks** (WeMakeDevs x AWS Builder Center), 17–20 Dec 2026.
 | --- | --- |
 | Plan, rules checklist, architecture | ✅ Done ([docs/](docs/)) |
 | Web app scaffold (Next.js + Turborepo + shadcn/ui) | ✅ Builds and type-checks |
-| Shared contract (Zod schemas: rubric, marks, API) | ⏳ Next |
+| Shared contract (Zod schemas: rubric, marks, API) | ✅ Written and checked against a synthetic fixture ([docs/CONTRACT.md](docs/CONTRACT.md)) |
 | AWS backend (SAM, Lambda, Step Functions, S3, DynamoDB, Cognito) | ⏳ Planned |
 | Handwriting reading + step marking (Bedrock, Textract) | ⏳ Planned |
 | Screens: rubric editor, review, student report, class heatmap | ⏳ Planned |
@@ -120,6 +120,7 @@ npm run dev:web        # http://localhost:3001
 | `npm run dev:web` | Starts only the web app on port 3001 |
 | `npm run build` | Production build of every package |
 | `npm run check-types` | TypeScript check across the monorepo |
+| `npm run check-fixtures` | Validates `fixtures/` against the contract and re-checks every total |
 | `npm run env:generate` | Regenerates typed env variables from `apps/web/.env.schema` (varlock) |
 
 ### Environment variables
@@ -133,18 +134,21 @@ touchstone/
 ├── apps/
 │   └── web/              Next.js app
 ├── packages/
+│   ├── shared/           the contract: Zod schemas used by web and api
 │   ├── ui/               shared shadcn/ui components and styles
 │   └── config/           shared TypeScript config
 ├── docs/
+│   ├── CONTRACT.md       schemas, marking rules and API in plain words
 │   ├── PLAN.md           team plan and work list
 │   ├── RULES.md          hackathon rules checklist
 │   └── architecture.*    diagram (png, svg)
+├── fixtures/             synthetic sample exams (no real data)
 ├── scripts/              repo scripts (diagram generator)
 ├── .agents/skills/       agent skills for the team's AI coding tools
 └── .claude/skills/       the same skills for Claude Code
 ```
 
-Planned additions: `apps/api` (SAM backend), `packages/shared` (Zod contract), `fixtures/` (synthetic sample copies).
+Planned addition: `apps/api` (SAM backend).
 
 ---
 
@@ -161,6 +165,7 @@ Planned additions: `apps/api` (SAM backend), `packages/shared` (Zod contract), `
 These are real minors' papers.
 
 - No names, roll numbers or real scans are ever committed, shown in the video or put anywhere public.
+- Scans start after the front page, so no name, roll number or school is ever uploaded. Student accounts in the demo are mock data.
 - Real copies live only in a private S3 bucket. The repo holds only synthetic sample copies.
 - Amazon Bedrock doesn't use prompts or outputs to train models.
 
@@ -179,6 +184,7 @@ These are real minors' papers.
 ## Credits
 
 - Scaffolded with [Better-T-Stack](https://github.com/AmanVarshney01/create-better-t-stack) (MIT).
+- [Zod](https://zod.dev) (MIT) for the shared schemas; [tsx](https://github.com/privatenumber/tsx) (MIT) to run TypeScript scripts.
 - UI: [shadcn/ui](https://ui.shadcn.com) (MIT), [Base UI](https://base-ui.com) (MIT).
 - Agent skills (instructions for AI coding tools, not app code): vercel-labs/agent-skills, shadcn/ui, vercel/turborepo.
 - Planned, and credited here once added: [VengeanceUI](https://www.vengenceui.com) components, [OpenUI](https://github.com/thesysdev/openui) (MIT) for the teacher chat.

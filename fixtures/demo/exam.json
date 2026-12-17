@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "data": {
+    "id": "exam-demo",
+    "ownerId": "teacher-mock-1",
+    "title": "Class 10 Science Pre-Board (demo, synthetic)",
+    "subject": "science",
+    "classLevel": 10,
+    "language": "en",
+    "maxMarks": 6,
+    "joinCode": "WNTR26",
+    "questionPaperKey": "exams/exam-demo/question-paper.pdf",
+    "resultsReleased": false,
+    "createdAt": "2026-12-18T08:30:00Z"
+  }
+}

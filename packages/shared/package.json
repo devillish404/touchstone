@@ -1,0 +1,23 @@
+{
+  "name": "@touchstone/shared",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The contract between the web app and the API: Zod schemas and the types made from them.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit",
+    "check-fixtures": "tsx scripts/check-fixtures.ts"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@touchstone/config": "*",
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3"
+  }
+}

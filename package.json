@@ -12,7 +12,8 @@
     "check-types": "turbo run check-types",
     "dev:web": "turbo run dev -F web --",
     "env:generate": "varlock codegen --path ./apps/web/",
-    "postinstall": "varlock codegen --path ./apps/web/"
+    "postinstall": "varlock codegen --path ./apps/web/",
+    "check-fixtures": "npm run check-fixtures -w @touchstone/shared"
   },
   "dependencies": {
     "zod": "^4.6.7"
