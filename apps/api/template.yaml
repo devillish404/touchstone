@@ -33,6 +33,7 @@ Globals:
     Tracing: Active
     LoggingConfig:
       LogFormat: JSON
+      LogGroup: !Ref FunctionLogs
     Environment:
       Variables:
         TABLE_NAME: !Ref Table
@@ -42,11 +43,21 @@ Globals:
         NODE_OPTIONS: --enable-source-maps
 
 Resources:
+  # Every function logs here. Kept 14 days: logs never hold scans, but shorter is cheaper and more private.
+  FunctionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /touchstone/${Stage}/functions
+      RetentionInDays: 14
+
   # ---------- Storage ----------
 
   # Private. Holds uploaded PDFs, page images and transcripts. The browser only gets short-lived links.
+  # Retained: deleting the stack must never delete real answer books. Empty and delete by hand when done.
   Bucket:
     Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
       BucketEncryption:
         ServerSideEncryptionConfiguration:
@@ -86,6 +97,8 @@ Resources:
   # One table for everything (see src/data/keys.ts for the key design).
   Table:
     Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
       BillingMode: PAY_PER_REQUEST
       AttributeDefinitions:
@@ -170,6 +183,10 @@ Resources:
     Type: AWS::Serverless::HttpApi
     Properties:
       StageName: $default
+      # Cost guard: caps every route, signed in or not. Plenty for a class uploading at once.
+      DefaultRouteSettings:
+        ThrottlingRateLimit: 20
+        ThrottlingBurstLimit: 40
       CorsConfiguration:
         AllowOrigins: !Ref WebOrigins
         AllowHeaders: [authorization, content-type]
