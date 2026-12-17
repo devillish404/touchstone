@@ -7,6 +7,13 @@
       "source": "shadcn-ui/ui",
       "sourceType": "github"
     },
+    "turborepo": {
+      "commit": "e43eabcd7920dfd268a9e06245e4031836cbc820",
+      "computedHash": "49bb6427015253ce5d93f15dfa6c9ade3f8528f0fbe54769b6da1e1458f058d4",
+      "skillPath": "skills/turborepo/SKILL.md",
+      "source": "vercel/turborepo",
+      "sourceType": "github"
+    },
     "vercel-composition-patterns": {
       "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
       "computedHash": "b65525acaa709f7565aefd21d5def822cb4169cb1e78cd0e4fef630f084ff088",

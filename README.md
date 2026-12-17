@@ -56,7 +56,7 @@ In India, winter is pre-board season. Schools hold Class 10 and 12 pre-boards in
 
 ![Architecture](docs/architecture.png)
 
-Editable version: [docs/architecture.excalidraw](docs/architecture.excalidraw) (open it at excalidraw.com). To redraw after changes: `node scripts/architecture.cjs docs/architecture.svg docs/architecture.excalidraw`.
+To redraw after changes: `node scripts/architecture.cjs docs/architecture.svg`, then export the SVG to `docs/architecture.png`.
 
 ## Tech stack
 
@@ -138,7 +138,7 @@ touchstone/
 ├── docs/
 │   ├── PLAN.md           team plan and work list
 │   ├── RULES.md          hackathon rules checklist
-│   └── architecture.*    diagram (png, svg, excalidraw)
+│   └── architecture.*    diagram (png, svg)
 ├── scripts/              repo scripts (diagram generator)
 ├── .agents/skills/       agent skills for the team's AI coding tools
 └── .claude/skills/       the same skills for Claude Code
@@ -153,7 +153,8 @@ Planned additions: `apps/api` (SAM backend), `packages/shared` (Zod contract), `
 - **Contract first:** shared types and API shapes are agreed in `packages/shared` before any feature code uses them.
 - **One branch per feature**, merged into `main` often, with small commits written in plain language.
 - **Freeze tags** (`freeze-HHMM`) mark known-good builds, so there's always a working version to record the demo from.
-- **Agent skills:** `.agents/skills` and `.claude/skills` hold shared instructions for AI coding tools (React and Next.js practices, web design guidelines, shadcn). Listed in `skills-lock.json`.
+- **Agent skills:** `.agents/skills` and `.claude/skills` hold shared instructions for AI coding tools (React and Next.js practices, web design guidelines, shadcn, Turborepo). Listed in `skills-lock.json`.
+- **AI tool rules:** [AGENTS.md](AGENTS.md) holds the project rules for every AI coding tool (`CLAUDE.md` points to it).
 
 ## Privacy
 
@@ -179,7 +180,7 @@ These are real minors' papers.
 
 - Scaffolded with [Better-T-Stack](https://github.com/AmanVarshney01/create-better-t-stack) (MIT).
 - UI: [shadcn/ui](https://ui.shadcn.com) (MIT), [Base UI](https://base-ui.com) (MIT).
-- Agent skills (instructions for AI coding tools, not app code): vercel-labs/agent-skills, shadcn/ui.
+- Agent skills (instructions for AI coding tools, not app code): vercel-labs/agent-skills, shadcn/ui, vercel/turborepo.
 - Planned, and credited here once added: [VengeanceUI](https://www.vengenceui.com) components, [OpenUI](https://github.com/thesysdev/openui) (MIT) for the teacher chat.
 
 ## Licence

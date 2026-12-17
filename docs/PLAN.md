@@ -36,7 +36,7 @@
 - AI: Bedrock vision models (picked by our own benchmark) and Textract (word positions). PDFs become page images with mupdf and sharp.
 - Contract: Zod schemas in `packages/shared`, used by both the frontend and the Lambdas.
 - Fixture mode: the app runs without AWS on recorded outputs (for dev and as a demo backup).
-- Diagram: `docs/architecture.png` (editable copy: `docs/architecture.excalidraw`, made by `scripts/architecture.cjs`).
+- Diagram: `docs/architecture.png` (source: `docs/architecture.svg`, made by `scripts/architecture.cjs`).
 
 ## Work list (dependency order)
 

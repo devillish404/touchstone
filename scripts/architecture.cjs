@@ -1,5 +1,5 @@
-// Touchstone architecture diagram: one layout, rendered to SVG and to an Excalidraw scene.
-// Usage: node scripts/architecture.cjs docs/architecture.svg docs/architecture.excalidraw
+// Touchstone architecture diagram: one layout, rendered to SVG (and optionally to an Excalidraw scene).
+// Usage: node scripts/architecture.cjs <out.svg> [out.excalidraw]
 const fs = require('fs');
 const [svgOut, exOut] = process.argv.slice(2);
 const W = 1600, H = 1090;
@@ -148,5 +148,5 @@ for (const t of labels) {
   const size = t.cls === 'h1' ? 32 : t.cls === 'sub' ? 18 : t.cls === 't' ? 18 : 14;
   els.push(txt(t.x, t.y - size, t.t, size, { strokeColor: t.cls === 'sub' ? '#495057' : '#1e1e1e' }));
 }
-fs.writeFileSync(exOut, JSON.stringify({ type: 'excalidraw', version: 2, source: 'https://excalidraw.com', elements: els, appState: { viewBackgroundColor: '#fbfaf7', gridSize: null }, files: {} }, null, 2));
-console.log(`svg + excalidraw written (${els.length} elements)`);
+if (exOut) fs.writeFileSync(exOut, JSON.stringify({ type: 'excalidraw', version: 2, source: 'https://excalidraw.com', elements: els, appState: { viewBackgroundColor: '#fbfaf7', gridSize: null }, files: {} }, null, 2));
+console.log(exOut ? `svg + excalidraw written (${els.length} elements)` : "svg written");
