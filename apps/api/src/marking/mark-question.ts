@@ -35,10 +35,12 @@ export function markQuestion(input: {
   transcript: Transcript;
   marking: ModelMarking;
   generatedBy: GeneratedBy;
+  /** Where quotes are searched. Defaults to the answer's own words. */
+  words?: readonly Word[];
 }): StepMark[] {
   const { question, marking, generatedBy } = input;
   assertCoversSteps(question, marking);
-  const words = answerWords(input.answer, input.transcript);
+  const words = input.words ?? answerWords(input.answer, input.transcript);
   const proposalFor = new Map(marking.proposals.map((p) => [p.stepId, p]));
   return question.steps.map((step) =>
     checkStep({ step, proposal: proposalFor.get(step.id)!, generatedBy, answerWords: words }),

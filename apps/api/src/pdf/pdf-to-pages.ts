@@ -22,6 +22,8 @@ export type PdfToPagesOptions = {
   quality?: number;
   /** Refuse scripts longer than this. */
   maxPages?: number;
+  /** Also encode each page as JPEG, for readers that don't take WebP (Textract). */
+  ocrJpeg?: boolean;
 };
 
 export type RenderedPage = {
@@ -30,6 +32,8 @@ export type RenderedPage = {
   height: number;
   contentType: "image/webp";
   bytes: Buffer;
+  /** JPEG copy of the same image, when ocrJpeg is set. */
+  jpeg?: Buffer;
 };
 
 export type PdfErrorCode = "not_a_pdf" | "encrypted" | "empty" | "too_many_pages" | "render_failed";
@@ -65,6 +69,7 @@ export function looksLikePdf(bytes: Uint8Array): boolean {
 /** Renders pages one by one. Throws PdfToPagesError with a code the API can report. */
 export async function* pdfToPages(pdf: Uint8Array, options: PdfToPagesOptions = {}): AsyncGenerator<RenderedPage> {
   const { targetWidth, quality, maxPages } = { ...PDF_DEFAULTS, ...options };
+  const ocrJpeg = options.ocrJpeg ?? false;
 
   if (!looksLikePdf(pdf)) throw new PdfToPagesError("not_a_pdf", "The file is not a PDF");
 
@@ -114,6 +119,7 @@ export async function* pdfToPages(pdf: Uint8Array, options: PdfToPagesOptions = 
           height,
           contentType: "image/webp",
           bytes: await canvas.encode("webp", quality),
+          ...(ocrJpeg ? { jpeg: await canvas.encode("jpeg", 90) } : {}),
         };
       } catch (e) {
         if (e instanceof PdfToPagesError) throw e;

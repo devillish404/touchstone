@@ -9,11 +9,13 @@ import { Transcript } from "@touchstone/shared";
  * Keys:
  *   uploads/{examId}/{purpose}/{uuid}.pdf   what the browser uploads
  *   pages/{copyId}/{index}.webp             page images made from a copy
+ *   ocr/{copyId}/{index}.jpg                the same pages as JPEG, for Textract (no WebP)
  *   transcripts/{copyId}.json               the words read from a copy (too big for DynamoDB)
  */
 export const keys = {
   upload: (examId: string, purpose: string, id: string) => `uploads/${examId}/${purpose}/${id}.pdf`,
   page: (copyId: string, index: number) => `pages/${copyId}/${String(index).padStart(3, "0")}.webp`,
+  ocrPage: (copyId: string, index: number) => `ocr/${copyId}/${String(index).padStart(3, "0")}.jpg`,
   transcript: (copyId: string) => `transcripts/${copyId}.json`,
 };
 
