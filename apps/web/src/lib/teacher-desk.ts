@@ -55,5 +55,15 @@ export function splitTitle(title: string) {
   return { name: title.replace(/\s*\((.*)\)$/, ""), note };
 }
 
+/** One of the instructor's exams, with its course, rubric and class list. Undefined if it isn't theirs. */
+export async function loadExam(courseId: string, examId: string) {
+  const row = await loadCourse(courseId);
+  const exam = row?.exams.find((e) => e.exam.id === examId);
+  return row && exam ? { course: row.course, ...exam } : undefined;
+}
+
 export const courseHref = (courseId: string) => `/instructor/courses/${courseId}` as Route;
 export const examHref = (courseId: string, examId: string) => `/instructor/courses/${courseId}/exams/${examId}` as Route;
+export const examPageHref = (courseId: string, examId: string, page: "rubric" | "heatmap" | "agreement") => `${examHref(courseId, examId)}/${page}` as Route;
+export const copyHref = (courseId: string, examId: string, copyId: string) => `${examHref(courseId, examId)}/copies/${copyId}` as Route;
+export const newExamHref = (courseId: string) => `/instructor/courses/${courseId}/exams/new` as Route;

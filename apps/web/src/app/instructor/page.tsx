@@ -26,7 +26,7 @@ export default async function TeacherHome() {
           </p>
         </div>
         <div className="animate-rise" style={{ animationDelay: "0.18s" }}>
-          <NewItemButton kind="course" />
+          <NewItemButton kind="course" href="/instructor/courses/new" />
         </div>
       </div>
 
@@ -42,7 +42,7 @@ export default async function TeacherHome() {
           <CourseSheet key={row.course.id} row={row} index={i} />
         ))}
         <div className="animate-rise" style={{ animationDelay: `${0.45 + courses.length * 0.15}s` }}>
-          <NewItemButton kind="course" variant="slot" />
+          <NewItemButton kind="course" href="/instructor/courses/new" variant="slot" />
         </div>
       </section>
     </main>

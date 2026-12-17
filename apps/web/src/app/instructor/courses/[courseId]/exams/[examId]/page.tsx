@@ -8,19 +8,17 @@ import { PaperUpload } from "@/components/teacher/paper-upload";
 import { ProgressMarks } from "@/components/teacher/progress-marks";
 import { COPY_GROUPS, groupCounts, type CopyGroup } from "@/lib/copy-status";
 import { EXAM_KIND_LABEL, examStages, nextActionLabel, nextStage } from "@/lib/exam-progress";
-import { courseHref, loadCourse, splitTitle } from "@/lib/teacher-desk";
+import { courseHref, loadExam, splitTitle } from "@/lib/teacher-desk";
 
 type Props = PageProps<"/instructor/courses/[courseId]/exams/[examId]">;
 
-async function loadExam({ params }: Props) {
+async function loadFromParams({ params }: Props) {
   const { courseId, examId } = await params;
-  const row = await loadCourse(courseId);
-  const exam = row?.exams.find((e) => e.exam.id === examId);
-  return row && exam ? { course: row.course, ...exam } : undefined;
+  return loadExam(courseId, examId);
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const found = await loadExam(props);
+  const found = await loadFromParams(props);
   return { title: found ? splitTitle(found.exam.title).name : "Exam" };
 }
 
@@ -32,7 +30,7 @@ const RUBRIC_LINE = {
 } as const;
 
 export default async function ExamPage(props: Props) {
-  const found = await loadExam(props);
+  const found = await loadFromParams(props);
   if (!found) notFound();
   const show = (await props.searchParams).show;
   const initialGroup = COPY_GROUPS.find((g) => g.key === show)?.key as CopyGroup | "all" | undefined;

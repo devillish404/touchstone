@@ -1,15 +1,17 @@
+import agreementJson from "@fixtures/demo/agreement.json";
 import answersJson from "@fixtures/demo/answers.json";
 import copyJson from "@fixtures/demo/copy.json";
 import courseJson from "@fixtures/demo/course.json";
 import enrolmentsJson from "@fixtures/demo/enrolments.json";
 import examJson from "@fixtures/demo/exam.json";
+import heatmapJson from "@fixtures/demo/heatmap.json";
 import moreCopiesJson from "@fixtures/demo/more-copies.json";
 import moreExamsJson from "@fixtures/demo/more-exams.json";
 import resultJson from "@fixtures/demo/result.json";
 import rubricJson from "@fixtures/demo/rubric.json";
 import transcriptJson from "@fixtures/demo/transcript.json";
 import usersJson from "@fixtures/demo/users.json";
-import { Answer, Copy, CopySummary as CopySummarySchema, Course, CourseEnrolment, Exam, Result, Rubric, SCHEMA_VERSION, Transcript, User } from "@touchstone/shared";
+import { AgreementReport, Answer, Copy, CopySummary as CopySummarySchema, Course, CourseEnrolment, Exam, Heatmap, Result, Rubric, SCHEMA_VERSION, Transcript, User } from "@touchstone/shared";
 import { z } from "zod";
 
 import type { CopySummary, CourseSummary, DataSource } from "./source";
@@ -39,6 +41,8 @@ const transcripts = [parseFixture("transcript.json", Transcript, transcriptJson)
 const answers = parseFixture("answers.json", z.array(Answer), answersJson);
 const results = [parseFixture("result.json", Result, resultJson)];
 /** The rest of Quiz 1's class: recorded class-list rows (summaries only, no transcripts or marks behind them). */
+const heatmaps = [parseFixture("heatmap.json", Heatmap, heatmapJson)];
+const agreements = [parseFixture("agreement.json", AgreementReport, agreementJson)];
 const classList = parseFixture("more-copies.json", z.array(CopySummarySchema), moreCopiesJson);
 
 function summarise(copyId: string): CopySummary {
@@ -112,5 +116,13 @@ export const fixtureSource: DataSource = {
       transcript: transcripts.find((t) => t.copyId === copyId),
       result: results.find((r) => r.copyId === copyId),
     };
+  },
+
+  async getHeatmap(examId) {
+    return heatmaps.find((h) => h.examId === examId);
+  },
+
+  async getAgreement(examId) {
+    return agreements.find((a) => a.examId === examId);
   },
 };

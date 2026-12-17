@@ -8,7 +8,7 @@ import { ExamSheet } from "@/components/teacher/exam-sheet";
 import { JoinCode } from "@/components/teacher/join-code";
 import { NewItemButton } from "@/components/teacher/new-item-button";
 import { TERM_LABEL, yearLabel } from "@/lib/exam-progress";
-import { deskCounts, examHref, loadCourse, splitTitle } from "@/lib/teacher-desk";
+import { deskCounts, examHref, loadCourse, newExamHref, splitTitle } from "@/lib/teacher-desk";
 
 export async function generateMetadata({ params }: PageProps<"/instructor/courses/[courseId]">): Promise<Metadata> {
   const row = await loadCourse((await params).courseId);
@@ -50,7 +50,7 @@ export default async function CoursePage({ params }: PageProps<"/instructor/cour
         </div>
         <div className="flex flex-wrap items-end gap-6 animate-rise" style={{ animationDelay: "0.18s" }}>
           <JoinCode code={course.joinCode} size="lg" />
-          <NewItemButton kind="exam" />
+          <NewItemButton kind="exam" href={newExamHref(course.id)} />
         </div>
       </header>
 
@@ -63,7 +63,7 @@ export default async function CoursePage({ params }: PageProps<"/instructor/cour
           <ExamSheet key={r.exam.id} exam={r.exam} rubric={r.rubric} copies={r.copies} courseId={course.id} position={i + 1} index={i} />
         ))}
         <div className="animate-rise" style={{ animationDelay: `${0.45 + exams.length * 0.15}s` }}>
-          <NewItemButton kind="exam" variant="slot" />
+          <NewItemButton kind="exam" href={newExamHref(course.id)} variant="slot" />
         </div>
       </section>
     </main>
