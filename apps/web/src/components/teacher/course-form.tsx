@@ -1,25 +1,31 @@
 "use client";
 
 import { CreateCourseRequest, type Term } from "@touchstone/shared";
-import { Check } from "lucide-react";
+import { Check, LoaderCircle } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { Choice, Field, describedBy, fieldErrors, inputClass } from "@/components/forms/field";
+import { api, problemText } from "@/lib/auth/client";
+import { isLive } from "@/lib/config";
 import { TERM_LABEL } from "@/lib/exam-progress";
+import { courseHref } from "@/lib/routes";
 
 const TERMS = (Object.keys(TERM_LABEL) as Term[]).map((value) => ({ value, label: TERM_LABEL[value] }));
 
 /**
  * New course. The form checks the request against the contract; the API makes the
- * course and its join code. In the demo nothing is sent.
+ * course and its join code. In fixture mode nothing is sent.
  */
 export function CourseForm() {
   const [term, setTerm] = useState<Term>("semester_1");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [checked, setChecked] = useState<CreateCourseRequest | null>(null);
+  const [busy, setBusy] = useState(false);
+  const router = useRouter();
 
-  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const text = (k: string) => String(f.get(k) ?? "").trim() || undefined;
@@ -40,8 +46,21 @@ export function CourseForm() {
       return;
     }
     setErrors({});
+    if (isLive) {
+      setBusy(true);
+      try {
+        const course = await api("createCourse", { body: parsed.data });
+        toast(`${course.code} created`, { description: `Students join with the code ${course.joinCode}.` });
+        router.push(courseHref(course.id));
+        router.refresh();
+      } catch (err) {
+        toast.error("Couldn't create the course", { description: problemText(err) });
+        setBusy(false);
+      }
+      return;
+    }
     setChecked(parsed.data);
-    toast("Course checked", { description: "Demo: nothing was saved. Creating courses comes with the backend." });
+    toast("Course checked", { description: "Demo: nothing was saved." });
   }
 
   return (
@@ -70,8 +89,10 @@ export function CourseForm() {
       <div className="flex flex-wrap items-center gap-4 border-t border-dashed border-border pt-6">
         <button
           type="submit"
-          className="inline-flex h-10 items-center gap-2 bg-primary px-5 text-sm font-medium text-primary-foreground outline-none transition-colors hover:bg-primary/85 focus-visible:ring-2 focus-visible:ring-ring/60"
+          disabled={busy}
+          className="inline-flex h-10 items-center gap-2 bg-primary px-5 text-sm font-medium text-primary-foreground outline-none transition-colors hover:bg-primary/85 focus-visible:ring-2 focus-visible:ring-ring/60 disabled:pointer-events-none disabled:opacity-60"
         >
+          {busy ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : null}
           Create course
         </button>
         <p className="text-sm text-muted-foreground">The join code is made for you when the course is created.</p>

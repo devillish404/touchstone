@@ -15,18 +15,18 @@ Built for **Winter Hacks** (WeMakeDevs x AWS Builder Center), 17–20 Dec 2026.
 | Plan, rules checklist, architecture | ✅ Done ([docs/](docs/)) |
 | Web app scaffold (Next.js + Turborepo + shadcn/ui) | ✅ Builds and type-checks |
 | Landing page (design system: paper, red pen, gold; see [docs/DESIGN.md](docs/DESIGN.md)) | ✅ Done |
-| Demo sign-in (one shared instructor login, one shared student login) | ✅ Done; the student page is a placeholder. Real Cognito sign-in ⏳ Planned |
+| Sign-in (Cognito): email sign-up with an emailed code, a role chosen once (instructor or student, never both), one-click demo desks | ✅ Works against the deployed API (checked in Chrome and by `npm run live:e2e -w api`) |
 | College model in the contract, v2 (courses with code, term and section hold quizzes and exams; students join a course with its code; English only) | ✅ Schemas, fixture and docs |
-| Instructor screens: your courses, a course and its exams, marking progress (fixture data) | ✅ Done; creating courses and exams waits for the backend, the exam page is a placeholder |
+| Web app on the real API (`NEXT_PUBLIC_DATA_MODE=live`): every contract endpoint is called from the screens; fixture mode still runs with no AWS | ✅ Full flow passes 46/46 checks against the deployed stack: course, exam, uploads to S3, rubric draft and lock, join, hand-in, marking, review, release, student report. Instructors can't yet upload a copy for a student (no class list) |
 | Shared contract (Zod schemas: rubric, marks, API) | ✅ Written and checked against a synthetic fixture ([docs/CONTRACT.md](docs/CONTRACT.md)) |
 | PDF → page images (pdf.js, runs locally, 11 tests) | ✅ Works locally; not yet on Lambda |
 | Marking rules in code: quote check, step flags, OR choices, totals | ✅ Works locally (tests rebuild the demo result exactly); not yet on Lambda |
-| Model gateway (Bedrock Converse, Zod-checked replies, one retry, fixture mode) | ✅ Works in fixture mode (tests); first live Bedrock call not yet made |
-| Marking pipeline steps (PDF → pages → Textract → split → mark each question → total) | ✅ Runs end to end in tests on the demo (fixture mode); not yet run on AWS |
-| HTTP API (every contract route: courses, exams, rubric, uploads, copies, review, heatmap, agreement) | ✅ Works in tests with in-memory storage; not yet deployed |
-| AWS backend (SAM template: Lambda, Step Functions, S3, DynamoDB, Cognito, HTTP API) | ✅ Template validates and Lambdas bundle; first deploy pending |
-| Handwriting reading + step marking (Bedrock, Textract) | ⏳ Planned |
-| Screens: rubric editor, review, student report, class heatmap | ⏳ Planned |
+| Model gateway (Bedrock Converse, Zod-checked replies, one retry, fixture mode) | ✅ Works in fixture mode; a live Claude Sonnet 4.6 call in Sydney passes the smoke test |
+| Marking pipeline steps (PDF → pages → Textract → split → mark each question → total) | ✅ Runs end to end on AWS (Step Functions) in fixture mode |
+| HTTP API (every contract route: courses, exams, rubric, uploads, copies, review, heatmap, agreement, role choice) | ✅ 85 tests; deployed to Sydney (ap-southeast-2) |
+| AWS backend (SAM template: Lambda, Step Functions, S3, DynamoDB, Cognito, HTTP API) | ✅ Deployed and running the marking pipeline on AWS with recorded model outputs (fixture mode) |
+| Handwriting reading + step marking on real scans (Bedrock, Textract) | ⏳ Not yet run live: Textract is blocked on our AWS account |
+| Screens: rubric editor, review, student report, class heatmap | ✅ Built, on fixture and live data |
 | Deployed link (Amplify Hosting) | ⏳ Planned |
 
 This table is updated as things start working. The architecture diagram below is the target design.
@@ -202,6 +202,7 @@ These are real students' answer books.
 - Scaffolded with [Better-T-Stack](https://github.com/AmanVarshney01/create-better-t-stack) (MIT).
 - [Zod](https://zod.dev) (MIT) for the shared schemas; [tsx](https://github.com/privatenumber/tsx) (MIT) to run TypeScript scripts.
 - [AWS SDK for JavaScript v3](https://github.com/aws/aws-sdk-js-v3) (Apache-2.0) to call Bedrock.
+- [AWS Amplify JS](https://github.com/aws-amplify/amplify-js) (`aws-amplify`, `@aws-amplify/adapter-nextjs`, Apache-2.0) for Cognito sign-in in the web app; [server-only](https://www.npmjs.com/package/server-only) (MIT) to keep server code out of the browser.
 - [pdf.js](https://github.com/mozilla/pdf.js) (Apache-2.0) to render PDF pages; [@napi-rs/canvas](https://github.com/Brooooooklyn/canvas) (MIT) to draw and encode page images.
 - UI: [shadcn/ui](https://ui.shadcn.com) (MIT), [Base UI](https://base-ui.com) (MIT), [Lucide](https://lucide.dev) icons (ISC).
 - [VengeanceUI](https://github.com/Ashutoshx11/VengeanceUI) (MIT): `stagger-text`, `animated-number`, `faq-accordion` and `copy-button` (restyled), in `packages/ui/src/components`. They use [framer-motion](https://github.com/motiondivision/motion) (MIT).

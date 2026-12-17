@@ -3,8 +3,12 @@
 import { ReviewDecision, type CopyDetail, type QuestionResult, type Rubric, type StepMark } from "@touchstone/shared";
 import { cn } from "@touchstone/ui/lib/utils";
 import { Check, Eye, PenLine } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useId, useMemo, useState } from "react";
 import { toast } from "sonner";
+
+import { api, problemText } from "@/lib/auth/client";
+import { isLive } from "@/lib/config";
 
 import { CopyPages } from "@/components/review/copy-pages";
 import { marksLabel } from "@/lib/copy-status";
@@ -26,6 +30,25 @@ export function ReviewDesk({ detail, rubric }: { detail: CopyDetail; rubric: Rub
   const flaggedFirst = result.questions.flatMap((q) => q.steps).find((s) => s.flags.length > 0 && !s.review);
   const [selected, setSelected] = useState<string | undefined>(flaggedFirst?.stepId ?? result.questions[0]?.steps[0]?.stepId);
   const [decisions, setDecisions] = useState<Record<string, Decided>>({});
+  const router = useRouter();
+
+  /** Shows the decision at once; live mode then saves it, and the page re-renders with the API's new total. */
+  async function decide(stepId: string, d: ReviewDecision) {
+    setDecisions((all) => ({ ...all, [stepId]: { ...d, local: true } }));
+    const done = d.action === "approve" ? "Mark approved" : "Mark changed";
+    if (!isLive) {
+      toast(done, { description: "Demo: not saved. The API records it and recomputes the total." });
+      return;
+    }
+    try {
+      const updated = await api("reviewStep", { params: { copyId: detail.copy.id, stepId }, body: d });
+      toast(done, { description: `Total now ${marksLabel(updated.total)} of ${marksLabel(updated.maxTotal)}.` });
+      router.refresh();
+    } catch (e) {
+      setDecisions(({ [stepId]: _undone, ...rest }) => rest);
+      toast.error("Couldn't save that decision", { description: problemText(e) });
+    }
+  }
 
   const highlight = useMemo(() => {
     const step = result.questions.flatMap((q) => q.steps).find((s) => s.stepId === selected);
@@ -68,7 +91,7 @@ export function ReviewDesk({ detail, rubric }: { detail: CopyDetail; rubric: Rub
                 selected={selected}
                 onSelect={setSelected}
                 decisions={decisions}
-                onDecide={(stepId, d) => setDecisions((all) => ({ ...all, [stepId]: { ...d, local: true } }))}
+                onDecide={decide}
               />
             );
           })}
@@ -241,7 +264,7 @@ function StepCard({
                 <>Changed to {handMarks(review.marks ?? 0)}</>
               )}
               {review.note ? <span className="block text-base">“{review.note}”</span> : null}
-              {"local" in review ? (
+              {"local" in review && !isLive ? (
                 <span className="block font-sans text-xs text-muted-foreground">Demo: kept on this screen only. The API saves it and recomputes the total.</span>
               ) : null}
             </dd>
@@ -276,7 +299,6 @@ function DecideBar({ step, mark, onDecide }: { step: Rs; mark: StepMark; onDecid
       return;
     }
     onDecide(parsed.data);
-    toast(parsed.data.action === "approve" ? "Mark approved" : "Mark changed", { description: "Demo: not saved. The API records it and recomputes the total." });
   };
 
   return (

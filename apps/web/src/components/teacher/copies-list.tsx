@@ -1,21 +1,26 @@
 "use client";
 
 import { cn } from "@touchstone/ui/lib/utils";
-import { ArrowRight, RotateCcw, Upload } from "lucide-react";
+import { ArrowRight, LoaderCircle, RotateCcw, Upload } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { uploadProblem } from "@/components/teacher/paper-upload";
+import { api, problemText } from "@/lib/auth/client";
+import { isLive } from "@/lib/config";
 import { COPY_GROUPS, COPY_STATUS, groupCounts, marksLabel, type CopyGroup } from "@/lib/copy-status";
 import type { CopySummary } from "@/lib/data";
 import { copyHref } from "@/lib/routes";
 
 const when = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
-const soon = (what: string) => toast(`${what} comes with the backend`, { description: "The demo shows a synthetic class list for Quiz 1." });
-
-/** Instructors can upload copies for students who handed in paper. Checked like the real upload, not sent. */
+/**
+ * Instructors can upload copies for students who handed in paper. Checked like the real upload, not sent:
+ * the API needs to know whose copy each one is, and there's no class roster to pick from yet.
+ * Until then students hand in their own copies (live mode says so).
+ */
 function UploadCopies() {
   const input = useRef<HTMLInputElement>(null);
   return (
@@ -35,8 +40,10 @@ function UploadCopies() {
           for (const p of problems) toast.error(p);
           const ok = files.length - problems.length;
           if (ok > 0) {
-            toast(`${ok} ${ok === 1 ? "copy" : "copies"} checked`, {
-              description: "Demo: the files stay on your computer. Each PDF should start after the front page, so no name or roll number is uploaded.",
+            toast(`${ok} ${ok === 1 ? "copy" : "copies"} checked, not uploaded`, {
+              description: isLive
+                ? "Uploading for a student needs a class roster, which isn't built yet. For now each student hands in their own copy from their desk."
+                : "Demo: the files stay on your computer. Each PDF should start after the front page, so no name or roll number is uploaded.",
             });
           }
         }}
@@ -50,6 +57,38 @@ function UploadCopies() {
         Upload copies
       </button>
     </>
+  );
+}
+
+/** Marks a failed copy again against the latest locked rubric. */
+function RemarkButton({ row, className }: { row: CopySummary; className: string }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={async () => {
+        if (!isLive) {
+          toast("Re-marking needs the live backend", { description: "The demo shows a synthetic class list for Quiz 1." });
+          return;
+        }
+        setBusy(true);
+        try {
+          await api("remarkCopy", { params: { copyId: row.copy.id } });
+          toast(`${row.copy.label} is being marked again`);
+          router.refresh();
+        } catch (e) {
+          toast.error(`Couldn't re-mark ${row.copy.label}`, { description: problemText(e) });
+        } finally {
+          setBusy(false);
+        }
+      }}
+      className={cn(className, "border border-border hover:bg-muted disabled:pointer-events-none disabled:opacity-60")}
+    >
+      {busy ? <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" /> : <RotateCcw className="size-3.5" aria-hidden="true" />}
+      Re-mark<span className="sr-only"> {row.copy.label}</span>
+    </button>
   );
 }
 
@@ -73,10 +112,7 @@ function RowAction({ row, href }: { row: CopySummary; href: ReturnType<typeof co
       );
     case "failed":
       return (
-        <button type="button" onClick={() => soon("Re-marking")} className={cn(base, "border border-border hover:bg-muted")}>
-          <RotateCcw className="size-3.5" aria-hidden="true" />
-          Re-mark<span className="sr-only"> {label}</span>
-        </button>
+        <RemarkButton row={row} className={base} />
       );
     default:
       return null;

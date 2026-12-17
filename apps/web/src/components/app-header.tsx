@@ -1,10 +1,11 @@
 import { cn } from "@touchstone/ui/lib/utils";
-import { LogOut } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 
+import { SignOutButton } from "@/components/auth/sign-out-button";
 import { LogoMark } from "@/components/logo";
 import { ModeToggle } from "@/components/mode-toggle";
+import { isLive } from "@/lib/config";
 
 const ROLE = {
   teacher: { label: "Instructor desk", home: "/instructor", className: "text-redpen border-redpen/40" },
@@ -32,19 +33,14 @@ export function AppHeader({ role }: { role: keyof typeof ROLE }) {
         </Link>
 
         <div className="ml-auto flex items-center gap-1">
-          <span className="mr-2 hidden items-center gap-1.5 font-mono text-[0.6rem] tracking-[0.14em] text-muted-foreground uppercase sm:inline-flex">
-            <span aria-hidden="true" className="size-1.5 bg-gold" />
-            Demo data
-          </span>
+          {isLive ? null : (
+            <span className="mr-2 hidden items-center gap-1.5 font-mono text-[0.6rem] tracking-[0.14em] text-muted-foreground uppercase sm:inline-flex">
+              <span aria-hidden="true" className="size-1.5 bg-gold" />
+              Demo data
+            </span>
+          )}
           <ModeToggle />
-          <Link
-            href="/sign-in"
-            className="inline-flex h-8 items-center gap-1.5 px-2.5 text-sm text-foreground/70 hover:bg-muted hover:text-foreground"
-          >
-            <LogOut className="size-4" aria-hidden="true" />
-            <span className="hidden sm:inline">Sign out</span>
-            <span className="sr-only sm:hidden">Sign out</span>
-          </Link>
+          <SignOutButton />
         </div>
       </div>
     </header>

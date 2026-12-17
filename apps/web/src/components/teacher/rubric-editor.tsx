@@ -2,11 +2,14 @@
 
 import { SaveRubricRequest, StepKind, type ChoiceRule, type Rubric } from "@touchstone/shared";
 import { cn } from "@touchstone/ui/lib/utils";
-import { Lock, Plus, Save, Trash2 } from "lucide-react";
+import { LoaderCircle, Lock, Plus, Save, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { Choice } from "@/components/forms/field";
+import { api, problemText } from "@/lib/auth/client";
+import { isLive } from "@/lib/config";
 import { marksLabel } from "@/lib/copy-status";
 import { QUESTION_KIND_LABEL, STEP_KIND_LABEL } from "@/lib/review-labels";
 
@@ -39,7 +42,84 @@ export function RubricEditor({ rubric, examMaxMarks }: { rubric: Rubric; examMax
   const [choiceRule, setChoiceRule] = useState<ChoiceRule>(rubric.choiceRule);
   const [questions, setQuestions] = useState<Q[]>(rubric.questions);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState<"save" | "lock" | "revise" | null>(null);
+  const router = useRouter();
   const editing = status === "draft";
+  const examId = rubric.examId;
+
+  /** Takes the API's copy of the rubric as the one on screen. */
+  function adopt(saved: Rubric) {
+    setVersion(saved.version);
+    setStatus(saved.status);
+    setChoiceRule(saved.choiceRule);
+    setQuestions(saved.questions);
+  }
+
+  async function run(action: "save" | "lock" | "revise", work: () => Promise<void>, failed: string) {
+    setBusy(action);
+    try {
+      await work();
+      router.refresh();
+    } catch (e) {
+      const message = problemText(e);
+      setErrors({ form: message });
+      toast.error(failed, { description: message });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const save = () =>
+    check() &&
+    (isLive
+      ? run(
+          "save",
+          async () => {
+            adopt(await api("saveRubric", { params: { examId }, body: { choiceRule, questions } }));
+            toast(`Draft v${version} saved`);
+          },
+          "Couldn't save the draft",
+        )
+      : toast("Draft checked", { description: "Demo: not saved." }));
+
+  const lock = () => {
+    if (!check()) return;
+    if (!isLive) {
+      setStatus("locked");
+      toast(`Rubric v${version} locked`, { description: `Demo: not saved. The API also checks it adds up to ${marksLabel(examMaxMarks)} before locking.` });
+      return;
+    }
+    return run(
+      "lock",
+      async () => {
+        await api("saveRubric", { params: { examId }, body: { choiceRule, questions } }); // lock exactly what's on screen
+        const locked = await api("lockRubric", { params: { examId } });
+        adopt(locked);
+        toast(`Rubric v${locked.version} locked`, { description: "Copies handed in from now on are marked against it." });
+      },
+      "Couldn't lock the rubric",
+    );
+  };
+
+  const revise = () => {
+    if (!isLive) {
+      setVersion((v) => v + 1);
+      setStatus("draft");
+      toast(`Draft v${version + 1} opened`, { description: "Copies already marked keep v" + version + ". Re-mark them after you lock the new version." });
+      return;
+    }
+    return run(
+      "revise",
+      async () => {
+        const draft = await api("reviseRubric", { params: { examId } });
+        adopt(draft);
+        toast(`Draft v${draft.version} opened`, { description: `Copies already marked keep v${draft.version - 1}. Re-mark them after you lock the new version.` });
+      },
+      "Couldn't open a new version",
+    );
+  };
+
+  const spin = (action: typeof busy, icon: React.ReactNode) => (busy === action ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : icon);
 
   const updateQ = (qi: number, patch: Partial<Q>) => setQuestions((qs) => qs.map((q, i) => (i === qi ? { ...q, ...patch } : q)));
   const updateS = (qi: number, si: number, patch: Partial<S>) =>
@@ -85,37 +165,31 @@ export function RubricEditor({ rubric, examMaxMarks }: { rubric: Rubric; examMax
             <>
               <button
                 type="button"
-                onClick={() => check() && toast("Draft checked", { description: "Demo: not saved. Saving drafts comes with the backend." })}
-                className="inline-flex h-9 items-center gap-1.5 border border-border px-3 text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/60"
+                disabled={busy !== null}
+                onClick={save}
+                className="inline-flex h-9 items-center gap-1.5 border border-border px-3 text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/60 disabled:pointer-events-none disabled:opacity-60"
               >
-                <Save className="size-4" aria-hidden="true" />
+                {spin("save", <Save className="size-4" aria-hidden="true" />)}
                 Save draft
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  if (!check()) return;
-                  setStatus("locked");
-                  toast(`Rubric v${version} locked`, {
-                    description: `Demo: not saved. The API also checks it adds up to ${marksLabel(examMaxMarks)} before locking.`,
-                  });
-                }}
-                className="inline-flex h-9 items-center gap-1.5 bg-redpen px-3 text-sm font-medium text-white outline-none hover:bg-redpen/90 focus-visible:ring-2 focus-visible:ring-ring/60"
+                disabled={busy !== null}
+                onClick={lock}
+                className="inline-flex h-9 items-center gap-1.5 bg-redpen px-3 text-sm font-medium text-white outline-none hover:bg-redpen/90 focus-visible:ring-2 focus-visible:ring-ring/60 disabled:pointer-events-none disabled:opacity-60"
               >
-                <Lock className="size-4" aria-hidden="true" />
+                {spin("lock", <Lock className="size-4" aria-hidden="true" />)}
                 Lock rubric
               </button>
             </>
           ) : (
             <button
               type="button"
-              onClick={() => {
-                setVersion((v) => v + 1);
-                setStatus("draft");
-                toast(`Draft v${version + 1} opened`, { description: "Copies already marked keep v" + version + ". Re-mark them after you lock the new version." });
-              }}
-              className="inline-flex h-9 items-center gap-1.5 border border-border px-3 text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/60"
+              disabled={busy !== null}
+              onClick={revise}
+              className="inline-flex h-9 items-center gap-1.5 border border-border px-3 text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/60 disabled:pointer-events-none disabled:opacity-60"
             >
+              {busy === "revise" ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : null}
               Make a new version
             </button>
           )}

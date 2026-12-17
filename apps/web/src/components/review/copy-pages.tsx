@@ -33,7 +33,7 @@ export function CopyPages({ detail, highlight }: { detail: CopyDetail; highlight
           <figure key={page} className="relative">
             <figcaption className="mb-1.5 font-mono text-[0.6rem] tracking-[0.16em] text-muted-foreground uppercase">
               Page {page + 1}
-              {image ? "" : " · rebuilt from the transcript (demo)"}
+              {image ? "" : " · rebuilt from the transcript"}
             </figcaption>
             {image && meta ? (
               <div className="relative border border-border bg-paper shadow-[0_18px_40px_-28px_oklch(0.3_0.05_60/0.6)]">

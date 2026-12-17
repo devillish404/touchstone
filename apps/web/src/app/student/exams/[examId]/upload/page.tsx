@@ -64,7 +64,7 @@ export default async function UploadPage({ params }: PageProps<"/student/exams/[
               {copy?.copy.status === "failed" ? (
                 <p className="mb-5 border border-redpen/50 px-4 py-3 text-sm text-redpen">Your last PDF couldn&rsquo;t be read. Scan it again and upload the new one.</p>
               ) : null}
-              <CopyUpload />
+              <CopyUpload examId={exam.id} />
             </>
           )}
         </section>

@@ -1,16 +1,24 @@
 "use client";
 
 import { JoinCourseRequest } from "@touchstone/shared";
+import { LoaderCircle } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { toast } from "sonner";
 
-/** Join a course with the six-character code the instructor reads out. Checked against the contract; the demo sends nothing. */
+import { ApiCallError } from "@/lib/api/call";
+import { api, problemText } from "@/lib/auth/client";
+import { isLive } from "@/lib/config";
+
+/** Join a course with the six-character code the instructor reads out. Checked against the contract, then sent (live mode). */
 export function JoinForm({ joined }: { joined: { code: string; joinCode: string }[] }) {
   const id = useId();
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const router = useRouter();
 
-  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const joinCode = value.replace(/\s/g, "").toUpperCase();
     const parsed = JoinCourseRequest.safeParse({ joinCode });
@@ -24,7 +32,21 @@ export function JoinForm({ joined }: { joined: { code: string; joinCode: string 
       return;
     }
     setError(null);
-    toast("Code checked", { description: "Demo: you can only join the demo course. Joining other courses comes with the backend." });
+    if (!isLive) {
+      toast("Code checked", { description: "Demo: you can only join the demo course." });
+      return;
+    }
+    setBusy(true);
+    try {
+      const course = await api("joinCourse", { body: parsed.data });
+      setValue("");
+      toast(`You joined ${course.code}`, { description: course.title });
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof ApiCallError && err.code === "invalid_join_code" ? "No course has that code. Check it with your instructor." : problemText(err));
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -48,7 +70,8 @@ export function JoinForm({ joined }: { joined: { code: string; joinCode: string 
           className="mt-1.5 block h-11 w-44 border border-input bg-background px-3 font-mono text-lg tracking-[0.3em] uppercase outline-none placeholder:tracking-[0.2em] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 aria-invalid:border-redpen"
         />
       </div>
-      <button type="submit" className="inline-flex h-11 items-center bg-primary px-4 text-sm font-medium text-primary-foreground outline-none hover:bg-primary/85 focus-visible:ring-2 focus-visible:ring-ring/60">
+      <button type="submit" disabled={busy} className="inline-flex h-11 items-center gap-2 bg-primary px-4 text-sm font-medium text-primary-foreground outline-none hover:bg-primary/85 focus-visible:ring-2 focus-visible:ring-ring/60 disabled:pointer-events-none disabled:opacity-60">
+        {busy ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : null}
         Join
       </button>
       {error ? (

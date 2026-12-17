@@ -99,7 +99,7 @@ export default async function ExamPage(props: Props) {
             </Link>
           ))}
         </nav>
-        <ReleaseButton released={exam.resultsReleased} waiting={flagged} />
+        <ReleaseButton examId={exam.id} released={exam.resultsReleased} waiting={flagged} />
       </div>
 
       <div className="mt-10 grid gap-12 lg:grid-cols-[19rem_minmax(0,1fr)] lg:gap-14">
@@ -109,12 +109,14 @@ export default async function ExamPage(props: Props) {
           </h2>
           <div className="mt-3 grid gap-3">
             <PaperUpload
+              examId={exam.id}
               purpose="question_paper"
               title="Question paper"
               hint="The AI drafts the rubric from it."
               storedKey={exam.questionPaperKey}
             />
             <PaperUpload
+              examId={exam.id}
               purpose="marking_scheme"
               title="Marking scheme"
               hint="If you have one, the draft rubric follows it."

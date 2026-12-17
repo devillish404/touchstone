@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { AutoRefresh } from "@/components/auto-refresh";
 import { DraftRubricButton } from "@/components/teacher/draft-rubric-button";
 import { PageHead } from "@/components/teacher/page-head";
 import { RubricEditor } from "@/components/teacher/rubric-editor";
@@ -46,7 +47,11 @@ export default async function RubricPage({ params }: Props) {
                 </Link>
               </>
             ) : rubric?.status === "drafting" ? (
-              <p className="font-hand text-2xl text-ink">The AI is drafting the rubric…</p>
+              <>
+                <p className="font-hand text-2xl text-ink">The AI is drafting the rubric…</p>
+                <p className="mx-auto mt-3 max-w-md text-sm text-muted-foreground">This page updates by itself. A long paper can take a few minutes.</p>
+                <AutoRefresh />
+              </>
             ) : (
               <>
                 <p className="font-hand text-2xl text-redpen">{rubric?.status === "failed" ? "Drafting failed." : "No rubric yet."}</p>
@@ -54,7 +59,7 @@ export default async function RubricPage({ params }: Props) {
                   {rubric?.failReason ?? "The AI reads the question paper and suggests the steps that earn marks. You edit them, then lock."}
                 </p>
                 <div className="mt-6">
-                  <DraftRubricButton retry={rubric?.status === "failed"} />
+                  <DraftRubricButton examId={exam.id} retry={rubric?.status === "failed"} />
                 </div>
               </>
             )}

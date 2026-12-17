@@ -1,19 +1,23 @@
 "use client";
 
 import { cn } from "@touchstone/ui/lib/utils";
-import { Check, FileText, Upload } from "lucide-react";
+import { Check, FileText, LoaderCircle, Upload } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { uploadProblem } from "@/components/teacher/paper-upload";
+import { api, problemText, uploadPdf } from "@/lib/auth/client";
+import { isLive } from "@/lib/config";
 
 const MB = 1024 * 1024;
 
 /**
  * The student's own copy. The PDF must start AFTER the front page, so no name,
- * roll number or ID is ever uploaded. Checked like the real upload; the demo sends nothing.
+ * roll number or ID is ever uploaded. Checked against the upload contract; live mode
+ * uploads it and starts marking, fixture mode sends nothing.
  */
-export function CopyUpload() {
+export function CopyUpload({ examId }: { examId: string }) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<{ name: string; size: number } | null>(null);
@@ -21,6 +25,9 @@ export function CopyUpload() {
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const chosen = useRef<File | null>(null);
+  const router = useRouter();
 
   function take(f: File | undefined) {
     if (!f) return;
@@ -32,6 +39,7 @@ export function CopyUpload() {
     }
     setError(null);
     setSent(false);
+    chosen.current = f;
     setFile({ name: f.name, size: f.size });
   }
 
@@ -49,12 +57,27 @@ export function CopyUpload() {
   return (
     <form
       noValidate
-      onSubmit={(e) => {
+      aria-busy={busy}
+      onSubmit={async (e) => {
         e.preventDefault();
-        if (!file) return setError("Choose your PDF first.");
+        if (!file || !chosen.current) return setError("Choose your PDF first.");
         if (!noName) return setError("Check that your PDF has no name, roll number or ID on it.");
-        setSent(true);
-        toast("Copy checked", { description: "Demo: nothing was uploaded." });
+        if (!isLive) {
+          setSent(true);
+          toast("Copy checked", { description: "Demo: nothing was uploaded." });
+          return;
+        }
+        setBusy(true);
+        setError(null);
+        try {
+          const pdfKey = await uploadPdf(examId, "copy", chosen.current);
+          await api("createCopy", { params: { examId }, body: { pdfKey } });
+          toast("Copy handed in", { description: "It's being read and marked now. You'll see your marks once your instructor releases them." });
+          router.refresh();
+        } catch (err) {
+          setError(problemText(err));
+          setBusy(false);
+        }
       }}
       className="grid gap-6"
     >
@@ -122,9 +145,9 @@ export function CopyUpload() {
       ) : null}
 
       <div>
-        <button type="submit" className="inline-flex h-11 items-center gap-2 bg-primary px-5 text-sm font-medium text-primary-foreground outline-none hover:bg-primary/85 focus-visible:ring-2 focus-visible:ring-ring/60">
-          <Check className="size-4" aria-hidden="true" />
-          Hand in my copy
+        <button type="submit" disabled={busy} className="inline-flex h-11 items-center gap-2 bg-primary px-5 text-sm font-medium text-primary-foreground outline-none hover:bg-primary/85 focus-visible:ring-2 focus-visible:ring-ring/60 disabled:pointer-events-none disabled:opacity-60">
+          {busy ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <Check className="size-4" aria-hidden="true" />}
+          {busy ? "Uploading…" : "Hand in my copy"}
         </button>
       </div>
     </form>

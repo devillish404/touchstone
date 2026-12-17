@@ -37,7 +37,7 @@ export default async function HeatmapPage({ params }: Props) {
           </>
         }
         title="Where the class lost marks"
-        lede="Every step of the rubric, shaded by the share of its marks the class lost. Worked out by code from the marked copies; synthetic in the demo."
+        lede={`Every step of the rubric, shaded by the share of its marks the class lost. Worked out by code from the marked copies${data.mode === "fixture" ? "; synthetic in the demo" : ""}.`}
       />
 
       {!heatmap || !rubric ? (

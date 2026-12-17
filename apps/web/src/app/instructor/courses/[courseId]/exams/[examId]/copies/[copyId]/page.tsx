@@ -95,11 +95,13 @@ export default async function ReviewPage(props: Props) {
                 ? "This copy failed before it was marked."
                 : ["uploaded", "reading", "marking"].includes(row.copy.status)
                   ? "This copy is still being read and marked."
-                  : "Only Copy 07 has its full marking recorded in the demo."}
+                  : data.mode === "fixture"
+                    ? "Only Copy 07 has its full marking recorded in the demo."
+                    : "This copy has no marks yet."}
             </p>
             <p className="mx-auto mt-3 max-w-lg text-sm text-muted-foreground">
               {row.copy.failReason ??
-                (row.total !== undefined
+                (row.total !== undefined && data.mode === "fixture"
                   ? `The class list has this copy at ${marksLabel(row.total)} / ${marksLabel(row.maxTotal ?? 0)}. Its step-by-step marks are synthetic and not recorded.`
                   : status.hint)}
             </p>

@@ -1,10 +1,14 @@
 "use client";
 
 import { SaveTeacherMarksRequest } from "@touchstone/shared";
+import { LoaderCircle } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { toast } from "sonner";
 
 import { Choice, inputClass } from "@/components/forms/field";
+import { api, problemText } from "@/lib/auth/client";
+import { isLive } from "@/lib/config";
 
 type Q = { id: string; number: string; maxMarks: number };
 
@@ -18,8 +22,10 @@ export function TeacherMarksForm({ copies, questions }: { copies: { id: string; 
   const id = useId();
   const [split, setSplit] = useState<"test" | "tune">("test");
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const router = useRouter();
 
-  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const marks = questions
@@ -36,8 +42,22 @@ export function TeacherMarksForm({ copies, questions }: { copies: { id: string; 
       return;
     }
     setError(null);
-    const label = copies.find((c) => c.id === f.get("copy"))?.label ?? "the copy";
-    toast(`Marks for ${label} checked`, { description: "Demo: not saved. The API stores them and recomputes agreement." });
+    const copyId = String(f.get("copy") ?? "");
+    const label = copies.find((c) => c.id === copyId)?.label ?? "the copy";
+    if (!isLive) {
+      toast(`Marks for ${label} checked`, { description: "Demo: not saved. The API stores them and recomputes agreement." });
+      return;
+    }
+    setBusy(true);
+    try {
+      await api("saveTeacherMarks", { params: { copyId }, body: parsed.data });
+      toast(`Marks for ${label} saved`, { description: "Agreement is worked out again with them." });
+      router.refresh();
+    } catch (err) {
+      setError(problemText(err));
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -82,7 +102,8 @@ export function TeacherMarksForm({ copies, questions }: { copies: { id: string; 
         </p>
       ) : null}
       <div>
-        <button type="submit" className="inline-flex h-10 items-center bg-primary px-4 text-sm font-medium text-primary-foreground outline-none hover:bg-primary/85 focus-visible:ring-2 focus-visible:ring-ring/60">
+        <button type="submit" disabled={busy} className="inline-flex h-10 items-center gap-2 bg-primary px-4 text-sm font-medium text-primary-foreground outline-none hover:bg-primary/85 focus-visible:ring-2 focus-visible:ring-ring/60 disabled:pointer-events-none disabled:opacity-60">
+          {busy ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : null}
           Save my marks
         </button>
       </div>

@@ -8,6 +8,7 @@ import Link from "next/link";
 import { HeroSheet } from "@/components/landing/hero-sheet";
 import { Wordmark } from "@/components/logo";
 import { ModeToggle } from "@/components/mode-toggle";
+import { isLive } from "@/lib/config";
 
 const REPO_URL = "https://github.com/devillish404/touchstone";
 
@@ -140,7 +141,9 @@ function Hero() {
           </a>
         </div>
         <p className="mt-6 max-w-md text-sm text-muted-foreground animate-rise" style={{ animationDelay: "0.9s" }}>
-          The demo runs on a synthetic exam. No real student data, no sign-up.
+          {isLive
+            ? "Try a shared demo desk on a synthetic exam, or create an account for your own course."
+            : "The demo runs on a synthetic exam. No real student data, no sign-up."}
         </p>
       </div>
 

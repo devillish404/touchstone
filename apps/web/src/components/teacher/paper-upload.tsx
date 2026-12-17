@@ -2,9 +2,13 @@
 
 import { MAX_UPLOAD_BYTES, UploadUrlRequest, type UploadPurpose } from "@touchstone/shared";
 import { cn } from "@touchstone/ui/lib/utils";
-import { FileText, Upload } from "lucide-react";
+import { FileText, LoaderCircle, Upload } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import { toast } from "sonner";
+
+import { api, problemText, uploadPdf } from "@/lib/auth/client";
+import { isLive } from "@/lib/config";
 
 const MB = 1024 * 1024;
 const sizeLabel = (bytes: number) => (bytes >= MB ? `${(bytes / MB).toFixed(1)}\u00a0MB` : `${Math.max(1, Math.round(bytes / 1024))}\u00a0KB`);
@@ -26,16 +30,18 @@ type Picked = { name: string; size: number };
 
 /**
  * One paper the exam needs: the question paper, or the optional marking scheme.
- * The demo checks the file like the real upload would, then says plainly that
- * nothing was sent.
+ * Checked against the upload contract first. Live mode uploads it straight to S3
+ * and saves its key on the exam; fixture mode says plainly that nothing was sent.
  */
 export function PaperUpload({
+  examId,
   purpose,
   title,
   hint,
   storedKey,
   optional = false,
 }: {
+  examId: string;
   purpose: Extract<UploadPurpose, "question_paper" | "marking_scheme">;
   title: string;
   hint: string;
@@ -47,19 +53,36 @@ export function PaperUpload({
   const input = useRef<HTMLInputElement>(null);
   const [picked, setPicked] = useState<Picked | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const router = useRouter();
 
   const fileName = picked?.name ?? storedKey?.split("/").pop();
   const has = Boolean(fileName);
 
-  function take(file: File | undefined) {
-    if (!file) return;
+  async function take(file: File | undefined) {
+    if (!file || busy) return;
     const problem = uploadProblem(file, purpose);
     if (problem) {
       toast.error(problem);
       return;
     }
-    setPicked({ name: file.name, size: file.size });
-    toast(`${title} checked: ${file.name}`, { description: "Demo: the file stays on your computer. Uploading comes with the backend." });
+    if (!isLive) {
+      setPicked({ name: file.name, size: file.size });
+      toast(`${title} checked: ${file.name}`, { description: "Demo: the file stays on your computer." });
+      return;
+    }
+    setBusy(true);
+    try {
+      const key = await uploadPdf(examId, purpose, file);
+      await api("updateExam", { params: { examId }, body: purpose === "question_paper" ? { questionPaperKey: key } : { markingSchemeKey: key } });
+      setPicked({ name: file.name, size: file.size });
+      toast(`${title} uploaded`, { description: purpose === "question_paper" ? "Next: draft the rubric from it." : "The draft rubric will follow it." });
+      router.refresh();
+    } catch (e) {
+      toast.error(`Couldn't upload the ${title.toLowerCase()}`, { description: problemText(e) });
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -101,7 +124,7 @@ export function PaperUpload({
                 {fileName}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                {picked ? <>Checked · {sizeLabel(picked.size)} · not sent (demo)</> : "Uploaded"}
+                {picked && !isLive ? <>Checked · {sizeLabel(picked.size)} · not sent (demo)</> : picked ? <>Uploaded · {sizeLabel(picked.size)}</> : "Uploaded"}
               </p>
             </>
           ) : (
@@ -126,14 +149,15 @@ export function PaperUpload({
         />
         <button
           type="button"
+          disabled={busy}
           onClick={() => input.current?.click()}
           className={cn(
-            "inline-flex h-8 items-center gap-1.5 px-3 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/60",
+            "inline-flex h-8 items-center gap-1.5 px-3 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/60 disabled:pointer-events-none disabled:opacity-60",
             has || optional ? "border border-border hover:bg-muted" : "bg-primary font-medium text-primary-foreground hover:bg-primary/85",
           )}
         >
-          <Upload className="size-3.5" aria-hidden="true" />
-          {has ? "Replace" : `Choose PDF`}
+          {busy ? <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" /> : <Upload className="size-3.5" aria-hidden="true" />}
+          {busy ? "Uploading…" : has ? "Replace" : `Choose PDF`}
           <span className="sr-only"> for the {title.toLowerCase()}</span>
         </button>
         {!has ? <span className="hidden text-xs text-muted-foreground sm:inline">or drop it here · PDF, up to 50&nbsp;MB</span> : null}
