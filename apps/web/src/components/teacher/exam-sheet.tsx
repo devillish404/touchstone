@@ -3,7 +3,7 @@ import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 
 import type { CopySummary, Exam, Rubric } from "@/lib/data";
-import { EXAM_KIND_LABEL, NEXT_ACTION, examStages, nextStage } from "@/lib/exam-progress";
+import { EXAM_KIND_LABEL, examStages, nextActionLabel, nextStage } from "@/lib/exam-progress";
 import { examHref, splitTitle } from "@/lib/teacher-desk";
 
 /** A red-pen tick, drawn in when the sheet appears. */
@@ -124,7 +124,7 @@ export function ExamSheet({
                 {next ? (
                   <>
                     <span className="font-mono text-[0.6rem] tracking-[0.16em] text-muted-foreground uppercase">Next · </span>
-                    {NEXT_ACTION[next.key]}
+                    {nextActionLabel(next, copies)}
                   </>
                 ) : (
                   <span className="font-hand text-xl text-redpen">All done. Results are out.</span>

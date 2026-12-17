@@ -66,6 +66,17 @@ export function nextStage(stages: Stage[]): Stage | undefined {
   return stages.find((s) => !s.done);
 }
 
+/** What to do next, in words. Copies already in but still being read means waiting, not uploading. */
+export function nextActionLabel(stage: Stage, copies: CopySummary[]): string {
+  if (stage.key === "copies" && copies.length > 0) {
+    const inPipeline = copies.filter((c) => ["uploaded", "reading", "marking"].includes(c.copy.status)).length;
+    const failed = copies.filter((c) => c.copy.status === "failed").length;
+    if (inPipeline > 0) return `Wait for ${plural(inPipeline, "copy", "copies")} to be read and marked`;
+    if (failed > 0) return `Re-mark ${plural(failed, "failed copy", "failed copies")}`;
+  }
+  return NEXT_ACTION[stage.key];
+}
+
 export const NEXT_ACTION: Record<StageKey, string> = {
   paper: "Upload the question paper",
   rubric: "Draft and lock the rubric",

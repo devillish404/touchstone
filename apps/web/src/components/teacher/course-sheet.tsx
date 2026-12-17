@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { JoinCode } from "@/components/teacher/join-code";
 import { ProgressMarks } from "@/components/teacher/progress-marks";
-import { NEXT_ACTION, TERM_FIGURE, TERM_LABEL, examStages, nextStage, yearLabel } from "@/lib/exam-progress";
+import { TERM_FIGURE, TERM_LABEL, examStages, nextActionLabel, nextStage, yearLabel } from "@/lib/exam-progress";
 import { courseHref, deskCounts, examHref, splitTitle, type CourseRow } from "@/lib/teacher-desk";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -92,7 +92,7 @@ export function CourseSheet({ row, index = 0 }: { row: CourseRow; index?: number
                               next?.key === "review" && "text-redpen",
                             )}
                           >
-                            {next ? NEXT_ACTION[next.key] : "Results out"}
+                            {next ? nextActionLabel(next, copies) : "Results out"}
                           </span>
                         </span>
                       </Link>
