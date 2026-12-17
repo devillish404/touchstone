@@ -84,6 +84,16 @@ export function makeHandlers(deps: ApiDeps): Handlers {
     return (await Promise.all(copies.map((c) => store.getResult(c.id)))).filter((r): r is Result => r !== undefined);
   }
 
+  /** Starts the pipeline; if that fails, the copy says so instead of waiting forever. */
+  async function startOrFail(copy: Copy, rubricVersion: number) {
+    try {
+      await deps.startPipeline({ copyId: copy.id, rubricVersion });
+    } catch (e) {
+      await store.putCopy({ ...copy, status: "failed", failReason: "Marking couldn't start. Use re-mark to try again.", updatedAt: now() });
+      throw new HttpError("pipeline_failed", "Marking couldn't start; the copy is saved and can be re-marked", undefined, e);
+    }
+  }
+
   async function latestRubric(examId: string): Promise<Rubric> {
     const r = await store.getLatestRubric(examId);
     if (!r) throw notFound("Rubric");
@@ -214,7 +224,13 @@ export function makeHandlers(deps: ApiDeps): Handlers {
         createdAt: now(),
       };
       await store.putRubric(rubric);
-      await deps.startDraft({ examId: exam.id, version: rubric.version });
+      try {
+        await deps.startDraft({ examId: exam.id, version: rubric.version });
+      } catch (e) {
+        // Never leave the rubric stuck in "drafting": the instructor can retry or write it by hand.
+        await store.putRubric({ ...rubric, status: "failed", failReason: "Drafting couldn't start. Try again." });
+        throw e;
+      }
       return rubric;
     },
 
@@ -275,6 +291,9 @@ export function makeHandlers(deps: ApiDeps): Handlers {
       if (caller.role === "teacher" && !(await store.getEnrolment(exam.courseId, studentId))) throw new HttpError("validation_failed", "That student hasn't joined this course");
       const rubric = await store.getLatestLockedRubric(exam.id);
       if (!rubric) throw new HttpError("rubric_not_locked", "The instructor hasn't locked the rubric yet");
+      const uploaded = await files.head(body.pdfKey);
+      if (!uploaded) throw new HttpError("validation_failed", "That file hasn't finished uploading", [{ path: "pdfKey", message: "No file at this key" }]);
+      if (uploaded.sizeBytes > MAX_UPLOAD_BYTES) throw new HttpError("upload_too_large", "The file is too large");
 
       const existing = await store.listCopiesByExam(exam.id);
       const at = now();
@@ -291,7 +310,7 @@ export function makeHandlers(deps: ApiDeps): Handlers {
         updatedAt: at,
       };
       await store.putCopy(copy);
-      await deps.startPipeline({ copyId: copy.id, rubricVersion: rubric.version });
+      await startOrFail(copy, rubric.version);
       return copy;
     },
 
@@ -333,7 +352,7 @@ export function makeHandlers(deps: ApiDeps): Handlers {
       const { failReason: _cleared, ...rest } = copy;
       const next: Copy = { ...rest, status: "uploaded", updatedAt: now() };
       await store.putCopy(next);
-      await deps.startPipeline({ copyId: copy.id, rubricVersion: rubric.version });
+      await startOrFail(next, rubric.version);
       return next;
     },
 

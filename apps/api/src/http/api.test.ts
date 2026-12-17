@@ -16,19 +16,29 @@ const rubric = loadFixture("demo", "rubric.json", Rubric);
 const result = loadFixture("demo", "result.json", Result);
 const answers = loadFixture("demo", "answers.json", z.array(Answer));
 
-function setup() {
+function setup(options: { pipelineDown?: boolean } = {}) {
   const store = new Store(new MemoryTable());
+  const files = new MemoryFiles();
   const started: Array<{ copyId: string; rubricVersion: number }> = [];
   const handlers = makeHandlers({
     store,
-    files: new MemoryFiles(),
+    files,
     now: () => new Date("2026-12-18T10:00:00Z"),
-    startPipeline: async (i) => void started.push(i),
+    startPipeline: async (i) => {
+      if (options.pipelineDown) throw new Error("Step Functions unavailable");
+      started.push(i);
+    },
     startDraft: async () => {},
   });
   const call = async (caller: Caller | null, method: string, path: string, body?: unknown) =>
     route(handlers, { method, path, caller, body: body === undefined ? null : JSON.stringify(body) });
-  return { store, started, call };
+  /** Asks for an upload link and "uploads" a small PDF to it, as the browser would. */
+  const upload = async (caller: Caller, examId: string) => {
+    const link = (await call(caller, "POST", `/exams/${examId}/uploads`, { purpose: "copy", fileName: "a.pdf", contentType: "application/pdf", sizeBytes: 1000 })).body as { key: string };
+    await files.put(link.key, new Uint8Array(1000), "application/pdf");
+    return link;
+  };
+  return { store, files, started, call, upload };
 }
 
 async function courseAndExam(call: ReturnType<typeof setup>["call"]) {
@@ -58,7 +68,7 @@ describe("HTTP API", () => {
   });
 
   test("instructor → course → exam → rubric; student joins and uploads; pipeline starts", async () => {
-    const { call, started } = setup();
+    const { call, started, upload: uploadAs } = setup();
     const { course, exam } = await courseAndExam(call);
     assert.match(course.joinCode, /^[A-HJ-NP-Z2-9]{6}$/);
 
@@ -72,7 +82,7 @@ describe("HTTP API", () => {
     assert.equal((await call(stranger, "GET", `/exams/${exam.id}`)).status, 403);
 
     // Marking needs a locked rubric that adds up to the exam's marks.
-    const upload = (await call(student, "POST", `/exams/${exam.id}/uploads`, { purpose: "copy", fileName: "a.pdf", contentType: "application/pdf", sizeBytes: 1000 })).body as { key: string };
+    const upload = await uploadAs(student, exam.id);
     assert.equal(((await call(student, "POST", `/exams/${exam.id}/copies`, { pdfKey: upload.key })).body as { error: { code: string } }).error.code, "rubric_not_locked");
     await call(teacher, "PUT", `/exams/${exam.id}/rubric`, { choiceRule: "first_attempted", questions: rubric.questions });
     const mismatch = await call(teacher, "PATCH", `/exams/${exam.id}`, { maxMarks: 10 }).then(() => call(teacher, "POST", `/exams/${exam.id}/rubric/lock`));
@@ -91,11 +101,11 @@ describe("HTTP API", () => {
   });
 
   test("students see results only after release; a review recomputes the total", async () => {
-    const { call, store } = setup();
+    const { call, store, upload: uploadAs } = setup();
     const { course, exam } = await courseAndExam(call);
     await call(student, "POST", "/courses/join", { joinCode: course.joinCode });
     await store.putRubric({ ...rubric, examId: exam.id });
-    const upload = (await call(student, "POST", `/exams/${exam.id}/uploads`, { purpose: "copy", fileName: "a.pdf", contentType: "application/pdf", sizeBytes: 1000 })).body as { key: string };
+    const upload = await uploadAs(student, exam.id);
     const copyId = ((await call(student, "POST", `/exams/${exam.id}/copies`, { pdfKey: upload.key })).body as { id: string }).id;
 
     // Pretend the pipeline ran: the demo's answers and result, on this copy.
@@ -116,6 +126,29 @@ describe("HTTP API", () => {
     const shown = (await call(student, "GET", `/copies/${copyId}`)).body as { result?: Result };
     assert.equal(shown.result?.total, 5.5);
     assert.equal((await call(stranger, "GET", `/copies/${copyId}`)).status, 403);
+  });
+});
+
+describe("nothing gets stuck", () => {
+  test("a copy whose upload never arrived is refused", async () => {
+    const { call, store } = setup();
+    const { course, exam } = await courseAndExam(call);
+    await call(student, "POST", "/courses/join", { joinCode: course.joinCode });
+    await store.putRubric({ ...rubric, examId: exam.id });
+    const link = (await call(student, "POST", `/exams/${exam.id}/uploads`, { purpose: "copy", fileName: "a.pdf", contentType: "application/pdf", sizeBytes: 1000 })).body as { key: string };
+    const res = await call(student, "POST", `/exams/${exam.id}/copies`, { pdfKey: link.key });
+    assert.equal((res.body as { error: { code: string } }).error.code, "validation_failed");
+  });
+
+  test("if marking can't start, the copy is saved as failed, not left waiting", async () => {
+    const { call, store, upload } = setup({ pipelineDown: true });
+    const { course, exam } = await courseAndExam(call);
+    await call(student, "POST", "/courses/join", { joinCode: course.joinCode });
+    await store.putRubric({ ...rubric, examId: exam.id });
+    const res = await call(student, "POST", `/exams/${exam.id}/copies`, { pdfKey: (await upload(student, exam.id)).key });
+    assert.equal((res.body as { error: { code: string } }).error.code, "pipeline_failed");
+    const [copy] = await store.listCopiesByExam(exam.id);
+    assert.equal(copy?.status, "failed");
   });
 });
 

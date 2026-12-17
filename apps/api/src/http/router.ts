@@ -49,8 +49,9 @@ export class HttpError extends Error {
     readonly code: ErrorCode,
     message: string,
     readonly issues?: { path: string; message: string }[],
+    cause?: unknown,
   ) {
-    super(message);
+    super(message, cause === undefined ? undefined : { cause });
     this.name = "HttpError";
   }
 }
@@ -137,7 +138,10 @@ export async function route(handlers: Handlers, req: HttpRequest, log: (msg: str
     }
     return { status: 200, body: checked.data };
   } catch (e) {
-    if (e instanceof HttpError) return fail(e.code, e.message, e.issues);
+    if (e instanceof HttpError) {
+      if (e.cause !== undefined) log("handler failed", { endpoint: r.name, error: String(e.cause) });
+      return fail(e.code, e.message, e.issues);
+    }
     log("handler failed", { endpoint: r.name, error: e instanceof Error ? `${e.name}: ${e.message}` : String(e) });
     return fail("internal", "Something went wrong on our side");
   }

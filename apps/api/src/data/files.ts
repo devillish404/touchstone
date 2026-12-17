@@ -1,4 +1,4 @@
-import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client, type S3ClientConfig } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { Transcript } from "@touchstone/shared";
 
@@ -24,6 +24,8 @@ export const LINK_SECONDS = 15 * 60;
 
 export interface Files {
   get(key: string): Promise<Uint8Array>;
+  /** Size and type of an object, or undefined if there is none. */
+  head(key: string): Promise<{ sizeBytes: number; contentType?: string } | undefined>;
   put(key: string, body: Uint8Array | string, contentType: string): Promise<void>;
   uploadLink(key: string, contentType: string, sizeBytes: number): Promise<string>;
   downloadLink(key: string): Promise<string>;
@@ -39,15 +41,31 @@ export async function putTranscript(files: Files, transcript: Transcript) {
 }
 
 export class S3Files implements Files {
+  private readonly s3: S3Client;
+
   constructor(
     private readonly bucket: string,
-    private readonly s3 = new S3Client({}),
-  ) {}
+    config: S3ClientConfig = {},
+  ) {
+    // WHEN_REQUIRED: otherwise the SDK signs a checksum of an empty body into upload links,
+    // and S3 rejects the browser's real file (see files.test.ts).
+    this.s3 = new S3Client({ requestChecksumCalculation: "WHEN_REQUIRED", ...config });
+  }
 
   async get(key: string) {
     const out = await this.s3.send(new GetObjectCommand({ Bucket: this.bucket, Key: key }));
     if (!out.Body) throw new Error(`Empty object ${key}`);
     return out.Body.transformToByteArray();
+  }
+
+  async head(key: string) {
+    try {
+      const out = await this.s3.send(new HeadObjectCommand({ Bucket: this.bucket, Key: key }));
+      return { sizeBytes: out.ContentLength ?? 0, ...(out.ContentType ? { contentType: out.ContentType } : {}) };
+    } catch (e) {
+      if (e instanceof Error && (e.name === "NotFound" || e.name === "NoSuchKey")) return undefined;
+      throw e;
+    }
   }
 
   async put(key: string, body: Uint8Array | string, contentType: string) {
@@ -74,6 +92,11 @@ export class MemoryFiles implements Files {
     const o = this.objects.get(key);
     if (!o) throw Object.assign(new Error(`No object ${key}`), { name: "NoSuchKey" });
     return o.body;
+  }
+
+  async head(key: string) {
+    const o = this.objects.get(key);
+    return o ? { sizeBytes: o.body.byteLength, contentType: o.contentType } : undefined;
   }
 
   async put(key: string, body: Uint8Array | string, contentType: string) {
