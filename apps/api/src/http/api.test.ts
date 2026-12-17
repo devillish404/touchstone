@@ -6,8 +6,9 @@ import { MemoryFiles } from "../data/files";
 import { Store } from "../data/store";
 import { MemoryTable } from "../data/table";
 import { loadFixture } from "../fixtures";
+import { MemoryRoleGroups } from "./cognito-roles";
 import { makeHandlers } from "./handlers";
-import { route, type Caller } from "./router";
+import { route, type Caller, type Identity } from "./router";
 
 const teacher: Caller = { id: "t1", role: "teacher", email: "instructor@example.com", name: "Demo Instructor" };
 const student: Caller = { id: "s1", role: "student", email: "student@example.com" };
@@ -19,6 +20,7 @@ const answers = loadFixture("demo", "answers.json", z.array(Answer));
 function setup(options: { pipelineDown?: boolean } = {}) {
   const store = new Store(new MemoryTable());
   const files = new MemoryFiles();
+  const roles = new MemoryRoleGroups();
   const started: Array<{ copyId: string; rubricVersion: number }> = [];
   const handlers = makeHandlers({
     store,
@@ -29,8 +31,9 @@ function setup(options: { pipelineDown?: boolean } = {}) {
       started.push(i);
     },
     startDraft: async () => {},
+    roles,
   });
-  const call = async (caller: Caller | null, method: string, path: string, body?: unknown) =>
+  const call = async (caller: Identity | null, method: string, path: string, body?: unknown) =>
     route(handlers, { method, path, caller, body: body === undefined ? null : JSON.stringify(body) });
   /** Asks for an upload link and "uploads" a small PDF to it, as the browser would. */
   const upload = async (caller: Caller, examId: string) => {
@@ -38,7 +41,7 @@ function setup(options: { pipelineDown?: boolean } = {}) {
     await files.put(link.key, new Uint8Array(1000), "application/pdf");
     return link;
   };
-  return { store, files, started, call, upload };
+  return { store, files, started, call, upload, roles };
 }
 
 async function courseAndExam(call: ReturnType<typeof setup>["call"]) {
@@ -159,6 +162,59 @@ describe("caller from the login token", () => {
     assert.deepEqual(groupsOf("[admins student]"), ["admins", "student"]);
     assert.deepEqual(groupsOf(["teacher"]), ["teacher"]);
     assert.deepEqual(callerOf({ sub: "u1", email: "a@example.com", "cognito:groups": "[student]" }), { id: "u1", role: "student", email: "a@example.com" });
-    assert.equal(callerOf({ sub: "u1", email: "a@example.com" }), null);
+    assert.deepEqual(callerOf({ sub: "u1", email: "a@example.com" }), { id: "u1", email: "a@example.com" }, "signed in, no role yet");
+    assert.equal(callerOf({ email: "a@example.com", "cognito:groups": "[student]" }), null, "no sub: not signed in");
+  });
+});
+
+describe("choosing a role (POST /me/role)", () => {
+  const newcomer = { id: "n1", email: "new@example.com" };
+
+  test("a login with no role can only choose one", async () => {
+    const { call } = setup();
+    const res = await call(newcomer, "GET", "/courses");
+    assert.equal(res.status, 403);
+    assert.equal((res.body as { error: { code: string } }).error.code, "role_not_chosen");
+    assert.equal((await call(null, "GET", "/courses")).status, 401, "no login at all is still 401");
+  });
+
+  test("the first choice sticks: the account joins the group and is saved", async () => {
+    const { call, roles, store } = setup();
+    const res = await call(newcomer, "POST", "/me/role", { role: "teacher" });
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.body, { id: "n1", role: "teacher", email: "new@example.com", displayName: "new" });
+    assert.deepEqual(await roles.get("n1"), ["teacher"]);
+    assert.equal((await store.getUser("n1"))?.role, "teacher");
+  });
+
+  test("an account can't take a second role, or pick again, even with an old token", async () => {
+    const { call, roles } = setup();
+    await call(newcomer, "POST", "/me/role", { role: "student" });
+    for (const role of ["teacher", "student"]) {
+      const again = await call(newcomer, "POST", "/me/role", { role }); // token from before the first choice: no group in it
+      assert.equal(again.status, 409);
+      assert.equal((again.body as { error: { code: string } }).error.code, "role_already_set");
+    }
+    const withRole = await call({ ...newcomer, role: "student" }, "POST", "/me/role", { role: "teacher" });
+    assert.equal(withRole.status, 409);
+    assert.deepEqual(await roles.get("n1"), ["student"]);
+  });
+
+  test("a role that isn't instructor or student is refused", async () => {
+    const { call } = setup();
+    const res = await call(newcomer, "POST", "/me/role", { role: "admin" });
+    assert.equal(res.status, 400);
+  });
+
+  test("if two choices race, neither sticks and the account can choose again", async () => {
+    const { call, roles } = setup();
+    const add = roles.add.bind(roles);
+    roles.add = async (id, role) => {
+      await add(id, role);
+      await add(id, role === "teacher" ? "student" : "teacher"); // the other request lands at the same moment
+    };
+    const res = await call(newcomer, "POST", "/me/role", { role: "teacher" });
+    assert.equal(res.status, 409);
+    assert.deepEqual(await roles.get("n1"), ["student"], "ours is undone; the other request's own check undoes the rest");
   });
 });

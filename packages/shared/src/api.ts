@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { Id, S3Key, Timestamp } from "./common";
-import { User } from "./user";
+import { Role, User } from "./user";
 import { Exam } from "./exam";
 import { Course, JoinCode } from "./course";
 import { ChoiceRule, Question, Rubric } from "./rubric";
@@ -12,13 +12,16 @@ import { AgreementReport, Heatmap, TeacherMarks } from "./analytics";
  * The HTTP API (API Gateway → Lambda). Each endpoint has a request schema
  * (or null) and a response schema. The web app validates responses with
  * these; the Lambdas validate requests with them.
- * Every route needs a Cognito login. "who" says which role may call it.
+ * Every route needs a Cognito login. "who" says which role may call it; an
+ * empty "who" means any login, even one with no role yet (only /me/role).
  */
 
 // ---------- Errors ----------
 
 export const ErrorCode = z.enum([
   "unauthorized", // not logged in
+  "role_not_chosen", // logged in, but hasn't picked instructor or student yet (POST /me/role)
+  "role_already_set", // tried to pick a role a second time: an account keeps its first role
   "forbidden", // logged in, but not your course, exam or copy
   "not_found",
   "validation_failed", // the request didn't match its schema
@@ -56,6 +59,10 @@ export const CreateCourseRequest = Course.pick({
   section: true,
 });
 export type CreateCourseRequest = z.infer<typeof CreateCourseRequest>;
+
+/** Picked once, on first sign-in. One email is one account, and an account keeps its first role. */
+export const ChooseRoleRequest = z.object({ role: Role });
+export type ChooseRoleRequest = z.infer<typeof ChooseRoleRequest>;
 
 export const JoinCourseRequest = z.object({ joinCode: JoinCode });
 export type JoinCourseRequest = z.infer<typeof JoinCourseRequest>;
@@ -155,9 +162,11 @@ type Endpoint = {
 const T = ["teacher"] as const;
 const S = ["student"] as const;
 const TS = ["teacher", "student"] as const;
+const ANY_LOGIN = [] as const;
 
 export const endpoints = {
   me: { method: "GET", path: "/me", who: TS, request: null, response: User },
+  chooseRole: { method: "POST", path: "/me/role", who: ANY_LOGIN, request: ChooseRoleRequest, response: User }, // once; role_already_set after that
 
   // Courses (one course offering for a term; students join a course with its code)
   createCourse: { method: "POST", path: "/courses", who: T, request: CreateCourseRequest, response: Course },

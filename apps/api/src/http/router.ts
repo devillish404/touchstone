@@ -16,11 +16,14 @@ export interface Caller {
   name?: string;
 }
 
+/** Someone signed in, who may not have picked a role yet. */
+export type Identity = Omit<Caller, "role"> & { role?: Role };
+
 export interface HttpRequest {
   method: string;
   path: string;
   body?: string | null;
-  caller: Caller | null; // null when the token has no usable role
+  caller: Identity | null; // null when not signed in (no usable token)
 }
 
 export interface HttpResponse {
@@ -30,6 +33,8 @@ export interface HttpResponse {
 
 const STATUS: Record<ErrorCode, number> = {
   unauthorized: 401,
+  role_not_chosen: 403,
+  role_already_set: 409,
   forbidden: 403,
   not_found: 404,
   validation_failed: 400,
@@ -62,7 +67,10 @@ export const forbidden = (message = "You can't open this") => new HttpError("for
 type Request<N extends EndpointName> = (typeof endpoints)[N]["request"] extends z.ZodType ? z.infer<(typeof endpoints)[N]["request"]> : null;
 type Response<N extends EndpointName> = z.input<(typeof endpoints)[N]["response"]>;
 
-export type Handler<N extends EndpointName> = (ctx: { caller: Caller; params: Record<string, string>; body: Request<N> }) => Promise<Response<N>>;
+/** Routes with an empty "who" (any login) get an Identity whose role may be missing; every other route gets a Caller with a role. */
+type CallerOf<N extends EndpointName> = (typeof endpoints)[N]["who"] extends readonly [] ? Identity : Caller;
+
+export type Handler<N extends EndpointName> = (ctx: { caller: CallerOf<N>; params: Record<string, string>; body: Request<N> }) => Promise<Response<N>>;
 export type Handlers = { [N in EndpointName]?: Handler<N> };
 
 interface Route {
@@ -101,9 +109,11 @@ export async function route(handlers: Handlers, req: HttpRequest, log: (msg: str
   const { r, m } = hit;
   const endpoint = endpoints[r.name];
 
-  if (!req.caller) return fail("unauthorized", "Sign in as an instructor or a student");
-  if (!(endpoint.who as readonly string[]).includes(req.caller.role)) {
-    return fail("forbidden", `Only ${endpoint.who.join(" or ")} accounts can do this`);
+  if (!req.caller) return fail("unauthorized", "Sign in first");
+  const who = endpoint.who as readonly string[];
+  if (who.length > 0) {
+    if (!req.caller.role) return fail("role_not_chosen", "Choose whether you're an instructor or a student first");
+    if (!who.includes(req.caller.role)) return fail("forbidden", `Only ${endpoint.who.join(" or ")} accounts can do this`);
   }
 
   let body: unknown = null;
@@ -130,7 +140,7 @@ export async function route(handlers: Handlers, req: HttpRequest, log: (msg: str
   const params = Object.fromEntries(r.paramNames.map((p, i) => [p, decodeURIComponent(m![i + 1]!)]));
 
   try {
-    const out = await handler({ caller: req.caller, params, body: body as never });
+    const out = await handler({ caller: req.caller as Caller, params, body: body as never });
     const checked = endpoint.response.safeParse(out);
     if (!checked.success) {
       log("response failed the contract", { endpoint: r.name, issues: checked.error.issues.slice(0, 5) });

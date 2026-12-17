@@ -3,6 +3,7 @@ import { SFNClient, StartExecutionCommand } from "@aws-sdk/client-sfn";
 import type { APIGatewayProxyEventV2WithJWTAuthorizer, APIGatewayProxyStructuredResultV2 } from "aws-lambda";
 import { makeHandlers } from "../http/handlers";
 import { callerOf } from "../http/caller";
+import { CognitoRoleGroups } from "../http/cognito-roles";
 import { route } from "../http/router";
 import { log, storage } from "./wiring";
 
@@ -13,6 +14,7 @@ const lambda = new LambdaClient({});
 
 const handlers = makeHandlers({
   ...storage(),
+  roles: new CognitoRoleGroups(process.env.USER_POOL_ID ?? ""),
   now: () => new Date(),
   startPipeline: async (input) => {
     await sfn.send(

@@ -117,7 +117,7 @@ The code is `apps/api/src/marking/`.
 
 ## API
 
-All routes need a Cognito login. Send the **ID token** (not the access token) as `Authorization: Bearer <token>`: only the ID token carries the email the API needs. The role is the person's Cognito group, `teacher` or `student`; a login with neither gets `unauthorized`. The full list, with request and response schemas, is `endpoints` in `api.ts`. Every error has the shape `{ "error": { "code", "message", "issues"? } }`, and the codes are listed in `ErrorCode`.
+All routes need a Cognito login. Send the **ID token** (not the access token) as `Authorization: Bearer <token>`: only the ID token carries the email the API needs. The role is the person's Cognito group, `teacher` or `student`. A new login has neither: every route except `POST /me/role` answers `role_not_chosen` (403) until the person picks one there. The choice is made once: one email is one account, and an account keeps its first role (`role_already_set`, 409, after that). After choosing, refresh the ID token so it carries the group. No login at all gets `unauthorized` (401). The full list, with request and response schemas, is `endpoints` in `api.ts`. Every error has the shape `{ "error": { "code", "message", "issues"? } }`, and the codes are listed in `ErrorCode`.
 
 | Call | Who | Sends → Gets |
 | --- | --- | --- |

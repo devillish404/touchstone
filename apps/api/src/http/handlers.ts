@@ -8,6 +8,7 @@ import {
   type Course,
   type Exam,
   type Result,
+  type Role,
   type User,
 } from "@touchstone/shared";
 import { keys, getTranscript, type Files } from "../data/files";
@@ -29,7 +30,17 @@ export interface ApiDeps {
   startPipeline: (input: { copyId: string; rubricVersion: number }) => Promise<void>;
   /** Starts drafting a rubric from the question paper (asynchronous). */
   startDraft: (input: { examId: string; version: number }) => Promise<void>;
+  /** A person's Cognito groups: the source of truth for their role (the token can be out of date). */
+  roles: RoleGroups;
 }
+
+export interface RoleGroups {
+  get(userId: string): Promise<Role[]>;
+  add(userId: string, role: Role): Promise<void>;
+  remove(userId: string, role: Role): Promise<void>;
+}
+
+const ROLE_NAME: Record<Role, string> = { teacher: "an instructor", student: "a student" };
 
 const JOIN_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O/1/I
 const joinCode = () => Array.from({ length: 6 }, () => JOIN_ALPHABET[randomInt(JOIN_ALPHABET.length)]).join("");
@@ -112,6 +123,25 @@ export function makeHandlers(deps: ApiDeps): Handlers {
         displayName: caller.name ?? saved?.displayName ?? caller.email.split("@")[0]!,
       };
       if (!saved || saved.role !== user.role || saved.email !== user.email || saved.displayName !== user.displayName) await store.putUser(user);
+      return user;
+    },
+
+    /**
+     * Picks the role once. An email is one Cognito account, and an account keeps its
+     * first role: asking again, even for the same role, is role_already_set.
+     */
+    async chooseRole({ caller, body }) {
+      const held = await deps.roles.get(caller.id);
+      const current = held[0] ?? caller.role;
+      if (current) throw new HttpError("role_already_set", `This account is already ${ROLE_NAME[current]}. One email keeps one role.`);
+      await deps.roles.add(caller.id, body.role);
+      // Two requests at once could both pass the check above: if so, undo ours (the account ends with no role and can pick again).
+      if ((await deps.roles.get(caller.id)).length > 1) {
+        await deps.roles.remove(caller.id, body.role);
+        throw new HttpError("role_already_set", "This account already has a role. One email keeps one role.");
+      }
+      const user: User = { id: caller.id, role: body.role, email: caller.email, displayName: caller.name ?? caller.email.split("@")[0]! };
+      await store.putUser(user);
       return user;
     },
 
