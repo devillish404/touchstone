@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "data": [
+    {
+      "id": "exam-demo-pb2",
+      "courseId": "course-demo",
+      "ownerId": "teacher-mock-1",
+      "title": "Pre-Board 2 (demo, synthetic)",
+      "subject": "science",
+      "classLevel": 10,
+      "language": "en",
+      "maxMarks": 80,
+      "joinCode": "PBXB26",
+      "questionPaperKey": "exams/exam-demo-pb2/question-paper.pdf",
+      "resultsReleased": false,
+      "createdAt": "2026-12-19T09:00:00Z"
+    },
+    {
+      "id": "exam-demo-light",
+      "courseId": "course-demo",
+      "ownerId": "teacher-mock-1",
+      "title": "Practice Test: Light (demo, synthetic)",
+      "subject": "science",
+      "classLevel": 10,
+      "language": "en",
+      "maxMarks": 20,
+      "joinCode": "LGTB26",
+      "resultsReleased": false,
+      "createdAt": "2026-12-19T10:00:00Z"
+    }
+  ]
+}

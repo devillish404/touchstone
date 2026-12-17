@@ -2,6 +2,7 @@ import { z } from "zod";
 import { Id, S3Key, Timestamp } from "./common";
 import { User } from "./user";
 import { Exam, JoinCode } from "./exam";
+import { Course } from "./course";
 import { ChoiceRule, Question, Rubric } from "./rubric";
 import { Answer, Copy, Transcript } from "./copy";
 import { Result, ReviewDecision } from "./marks";
@@ -18,7 +19,7 @@ import { AgreementReport, Heatmap, TeacherMarks } from "./analytics";
 
 export const ErrorCode = z.enum([
   "unauthorized", // not logged in
-  "forbidden", // logged in, but not your exam or copy
+  "forbidden", // logged in, but not your course, exam or copy
   "not_found",
   "validation_failed", // the request didn't match its schema
   "rubric_not_locked", // tried to mark copies before locking
@@ -46,7 +47,31 @@ const list = <T extends z.ZodType>(item: T) => z.object({ items: z.array(item) }
 
 // ---------- Requests and responses ----------
 
-export const CreateExamRequest = Exam.pick({ title: true, subject: true, classLevel: true, language: true, maxMarks: true });
+export const CreateCourseRequest = Course.pick({
+  title: true,
+  subject: true,
+  classLevel: true,
+  section: true,
+  academicYear: true,
+  language: true,
+});
+export type CreateCourseRequest = z.infer<typeof CreateCourseRequest>;
+
+export const JoinCourseRequest = z.object({ joinCode: JoinCode });
+export type JoinCourseRequest = z.infer<typeof JoinCourseRequest>;
+
+/** One row of the teacher's course list: counts the API works out. */
+export const CourseSummary = z.object({
+  course: Course,
+  exams: z.int().min(0),
+  students: z.int().min(0), // students who joined with the code
+});
+export type CourseSummary = z.infer<typeof CourseSummary>;
+
+export const CreateExamRequest = Exam.pick({ title: true, subject: true, classLevel: true, language: true, maxMarks: true }).extend({
+  /** The course the exam goes in. Optional only for compatibility; the app always sends it. */
+  courseId: Id.optional(),
+});
 export type CreateExamRequest = z.infer<typeof CreateExamRequest>;
 
 export const UpdateExamRequest = Exam.pick({
@@ -138,12 +163,19 @@ const TS = ["teacher", "student"] as const;
 export const endpoints = {
   me: { method: "GET", path: "/me", who: TS, request: null, response: User },
 
+  // Courses (a class + subject; students join a course with its code)
+  createCourse: { method: "POST", path: "/courses", who: T, request: CreateCourseRequest, response: Course },
+  listCourses: { method: "GET", path: "/courses", who: TS, request: null, response: list(CourseSummary) }, // teacher: own; student: joined
+  getCourse: { method: "GET", path: "/courses/{courseId}", who: TS, request: null, response: Course },
+  joinCourse: { method: "POST", path: "/courses/join", who: S, request: JoinCourseRequest, response: Course },
+  listCourseExams: { method: "GET", path: "/courses/{courseId}/exams", who: TS, request: null, response: list(Exam) },
+
   // Exams
   createExam: { method: "POST", path: "/exams", who: T, request: CreateExamRequest, response: Exam },
   listExams: { method: "GET", path: "/exams", who: TS, request: null, response: list(Exam) }, // teacher: own; student: joined
   getExam: { method: "GET", path: "/exams/{examId}", who: TS, request: null, response: Exam },
   updateExam: { method: "PATCH", path: "/exams/{examId}", who: T, request: UpdateExamRequest, response: Exam },
-  joinExam: { method: "POST", path: "/exams/join", who: S, request: JoinExamRequest, response: Exam },
+  joinExam: { method: "POST", path: "/exams/join", who: S, request: JoinExamRequest, response: Exam }, // superseded by joinCourse
   releaseResults: { method: "POST", path: "/exams/{examId}/release", who: T, request: null, response: Exam },
 
   // Uploads (question paper, marking scheme, copies)

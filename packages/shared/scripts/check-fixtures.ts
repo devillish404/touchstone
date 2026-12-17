@@ -9,6 +9,8 @@ import { z } from "zod";
 import {
   Answer,
   Copy,
+  Course,
+  CourseEnrolment,
   Exam,
   Result,
   Rubric,
@@ -71,6 +73,33 @@ for (const dir of readdirSync(fixturesRoot, { withFileTypes: true }).filter((d) 
     const ids = new Set(users?.map((u) => u.id));
     if (users && !ids.has(exam.ownerId)) fail(dir, `exam owner ${exam.ownerId} is not in users.json`);
     if (users && !ids.has(copy.studentId)) fail(dir, `student ${copy.studentId} is not in users.json`);
+  }
+
+  // course.json, enrolments.json and more-exams.json are optional: the course the exam sits in,
+  // who joined it, and its other exams (set up, but with no copies yet).
+  if (existsSync(join(fixturesRoot, dir, "course.json"))) {
+    const course = load(dir, "course.json", Course);
+    const enrolments = existsSync(join(fixturesRoot, dir, "enrolments.json"))
+      ? load(dir, "enrolments.json", z.array(CourseEnrolment))
+      : [];
+    const more = existsSync(join(fixturesRoot, dir, "more-exams.json")) ? load(dir, "more-exams.json", z.array(Exam)) : [];
+    if (course) {
+      const all = [exam, ...(more ?? [])];
+      for (const e of all) {
+        if (e.courseId !== course.id) fail(dir, `exam ${e.id} is not in course ${course.id}`);
+        if (e.ownerId !== course.ownerId) fail(dir, `exam ${e.id} has a different owner from its course`);
+        if (e.subject !== course.subject || e.classLevel !== course.classLevel) {
+          fail(dir, `exam ${e.id} doesn't match its course's subject and class`);
+        }
+      }
+      if (new Set(all.map((e) => e.id)).size !== all.length) fail(dir, "duplicate exam ids");
+      const codes = [course.joinCode, ...all.map((e) => e.joinCode)];
+      if (new Set(codes).size !== codes.length) fail(dir, "join codes must be unique");
+      for (const en of enrolments ?? []) if (en.courseId !== course.id) fail(dir, `enrolment for unknown course ${en.courseId}`);
+      if (!(enrolments ?? []).some((en) => en.studentId === copy.studentId)) {
+        fail(dir, `student ${copy.studentId} uploaded a copy but hasn't joined the course`);
+      }
+    }
   }
 
   if (rubricMaxMarks(rubric) !== exam.maxMarks) {

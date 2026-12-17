@@ -1,6 +1,7 @@
 export * from "./common";
 export * from "./user";
 export * from "./exam";
+export * from "./course";
 export * from "./rubric";
 export * from "./copy";
 export * from "./model";

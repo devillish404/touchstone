@@ -5,15 +5,18 @@ import { ClassLevel, Id, Language, Marks, S3Key, Subject, Timestamp } from "./co
 export const JoinCode = z.string().regex(/^[A-HJ-NP-Z2-9]{6}$/, "Join code must be 6 letters or digits");
 export type JoinCode = z.infer<typeof JoinCode>;
 
-/** One paper set by one teacher, e.g. "Class 10 Science Pre-Board". */
+/** One paper set by one teacher, e.g. "Pre-Board 1" in the course "Class 10 B Science". */
 export const Exam = z.object({
   id: Id,
+  /** The course it belongs to. Optional only so older data stays valid; every new exam has one. */
+  courseId: Id.optional(),
   ownerId: Id, // the teacher's Cognito sub: only they can see this exam's copies
   title: z.string().min(1).max(200),
   subject: Subject,
   classLevel: ClassLevel,
   language: Language,
   maxMarks: Marks, // the paper's total; the locked rubric must add up to this
+  /** Kept for compatibility. Students now join the course (Course.joinCode), not each exam. */
   joinCode: JoinCode,
   questionPaperKey: S3Key.optional(),
   markingSchemeKey: S3Key.optional(), // only if the school has one
@@ -23,7 +26,7 @@ export const Exam = z.object({
 });
 export type Exam = z.infer<typeof Exam>;
 
-/** A student who joined an exam with its join code. Lets the teacher see who hasn't uploaded yet. */
+/** A student who joined an exam with its join code. Superseded by CourseEnrolment; kept for compatibility. */
 export const Enrolment = z.object({
   examId: Id,
   studentId: Id,

@@ -17,7 +17,7 @@
 
 ## Product flow
 
-1. The teacher uploads the question paper (and the marking scheme, if there is one).
+1. The teacher makes a course for each class and subject (e.g. Class 10 B Science) and shares its join code; students join once. Inside the course, the teacher adds an exam and uploads its question paper (and the marking scheme, if there is one).
 2. AI drafts a step rubric per question and suggests extra points. The teacher edits and locks it.
 3. The teacher uploads a whole class of scanned copies.
 4. The pipeline reads the handwriting, splits it by question, and marks every step: full, partial or none, with a quote, a confidence level and a mistake tag.

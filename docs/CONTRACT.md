@@ -14,26 +14,28 @@ The agreement between the web app (`apps/web`) and the API (`apps/api`). The cod
 ```
 User (Cognito: teacher | student; all mock in the demo)
  │
- Exam (owner, join code, subject, class, language, maxMarks, question paper, marking scheme?)
- ├── Rubric (version, drafting → draft → locked, choiceRule)
- │     └── Question (number, section, kind, topic, maxMarks, choiceGroup?)
- │           └── Step (kind, description, marks, acceptable[], partialAllowed, source)
- ├── Enrolment (student joined with the code)
- ├── Copy (one student's script: label "Copy 07", status, pages)
- │     ├── Transcript → Word (text, page, line, box, OCR confidence)
- │     ├── Answer (one per question: text, word ids, attempted, order)
- │     └── Result (code only: total, maxTotal, flaggedCount, rubric version)
- │           └── QuestionResult (marks, counted, needsReview, feedback)
- │                 └── StepMark = proposal (AI) + check, marks, flags (code) + review (teacher)
- ├── TeacherMarks → AgreementReport (honest measurement)
- └── Heatmap (lost share per step, weak topics, mistake types)
+ Course (owner, title, subject, class, section?, academic year, join code)
+ ├── CourseEnrolment (student joined with the course's code)
+ └── Exam (course, owner, subject, class, language, maxMarks, question paper, marking scheme?)
+      ├── Rubric (version, drafting → draft → locked, choiceRule)
+      │     └── Question (number, section, kind, topic, maxMarks, choiceGroup?)
+      │           └── Step (kind, description, marks, acceptable[], partialAllowed, source)
+      ├── Copy (one student's script: label "Copy 07", status, pages)
+      │     ├── Transcript → Word (text, page, line, box, OCR confidence)
+      │     ├── Answer (one per question: text, word ids, attempted, order)
+      │     └── Result (code only: total, maxTotal, flaggedCount, rubric version)
+      │           └── QuestionResult (marks, counted, needsReview, feedback)
+      │                 └── StepMark = proposal (AI) + check, marks, flags (code) + review (teacher)
+      ├── TeacherMarks → AgreementReport (honest measurement)
+      └── Heatmap (lost share per step, weak topics, mistake types)
 ```
 
 | File | Holds |
 | --- | --- |
 | `common.ts` | ids, timestamps, marks (0.5 steps), page boxes, subjects, thresholds |
 | `user.ts` | `User`, `Role` |
-| `exam.ts` | `Exam`, `JoinCode`, `Enrolment` |
+| `course.ts` | `Course`, `CourseEnrolment`, `AcademicYear` |
+| `exam.ts` | `Exam`, `JoinCode`, `Enrolment` (superseded by `CourseEnrolment`) |
 | `rubric.ts` | `Rubric`, `Question`, `Step`, `ChoiceRule` |
 | `copy.ts` | `Copy`, `Page`, `Transcript`, `Word`, `Answer` |
 | `model.ts` | what the AI must return: `ModelProposal`, `ModelMarking`, `ModelRubricDraft`, `ModelTranscription`, `ModelSplit`, `ModelFeedback` |
@@ -103,8 +105,10 @@ Then:
 
 ## Who sees what
 
-- A **teacher** sees only exams they own, and every copy in them.
-- A **student** joins with the 6-character join code. They can upload their own copy and see only that copy, and its result only after the teacher has **released** results (otherwise `results_not_released`).
+- A **course** is one class studying one subject for a year, e.g. "Class 10 B Science, 2026-27". It holds that class's exams (unit tests, half-yearly, pre-boards). Every new exam belongs to a course (`Exam.courseId`).
+- A **teacher** sees only courses and exams they own, and every copy in them.
+- A **student** joins a **course** once with its 6-character join code, and then sees every exam in it. They can upload their own copy to each exam and see only that copy, and its result only after the teacher has **released** that exam's results (otherwise `results_not_released`).
+- `Exam.joinCode` and `POST /exams/join` are kept so older data stays valid, but the app uses the course's code.
 
 ## API
 
@@ -113,11 +117,16 @@ All routes need a Cognito login. The full list, with request and response schema
 | Call | Who | Sends → Gets |
 | --- | --- | --- |
 | `GET /me` | both | → `User` |
-| `POST /exams` | teacher | `CreateExamRequest` → `Exam` |
+| `POST /courses` | teacher | `CreateCourseRequest` → `Course` |
+| `GET /courses` | both | → own (teacher) or joined (student) `CourseSummary[]` |
+| `GET /courses/{courseId}` | both | → `Course` |
+| `POST /courses/join` | student | `{ joinCode }` → `Course` |
+| `GET /courses/{courseId}/exams` | both | → `Exam[]` |
+| `POST /exams` | teacher | `CreateExamRequest` (with `courseId`) → `Exam` |
 | `GET /exams` | both | → own (teacher) or joined (student) exams |
 | `GET /exams/{examId}` | both | → `Exam` |
 | `PATCH /exams/{examId}` | teacher | `UpdateExamRequest` → `Exam` |
-| `POST /exams/join` | student | `{ joinCode }` → `Exam` |
+| `POST /exams/join` | student | `{ joinCode }` → `Exam` (superseded by `/courses/join`) |
 | `POST /exams/{examId}/release` | teacher | → `Exam` |
 | `POST /exams/{examId}/uploads` | both | `UploadUrlRequest` → `{ key, uploadUrl, expiresAt }` |
 | `POST /exams/{examId}/rubric/draft` | teacher | → `Rubric` (`drafting`; poll `GET`) |
@@ -147,7 +156,7 @@ For real, teacher-marked scripts, the teacher's paper marks are typed in per que
 
 ## Fixtures
 
-`fixtures/<name>/` holds one synthetic exam: `exam.json`, `rubric.json`, `copy.json`, `transcript.json`, `answers.json` and `result.json`. Each file is `{ "schemaVersion": 1, "data": … }`. `npm run check-fixtures` validates them and re-checks every total with the rules above. Fixture mode runs the app on these files with no AWS.
+`fixtures/<name>/` holds one synthetic exam: `exam.json`, `rubric.json`, `copy.json`, `transcript.json`, `answers.json` and `result.json`. Optional: `users.json` (mock accounts), `course.json` (the course the exam is in), `enrolments.json` (who joined it) and `more-exams.json` (its other exams, with no copies yet). Each file is `{ "schemaVersion": 1, "data": … }`. `npm run check-fixtures` validates them and re-checks every total with the rules above. Fixture mode runs the app on these files with no AWS.
 
 ## Not in the contract yet
 
