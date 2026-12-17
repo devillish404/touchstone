@@ -13,9 +13,11 @@ apps/web/src/routeTree.gen.ts
 local.db
 local.db-*
 
-# Environment variables
+# Environment variables: every .env file, in any folder. Only the templates are kept.
 .env
-.env*.local
+.env.*
+!.env.example
+!.env.schema
 
 # IDEs and editors
 .vscode/*
