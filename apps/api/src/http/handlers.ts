@@ -13,6 +13,7 @@ import {
 import { keys, getTranscript, type Files } from "../data/files";
 import type { Store } from "../data/store";
 import { ItemExistsError } from "../data/table";
+import { computeAgreement, computeHeatmap } from "../marking/analytics";
 import { computeResult } from "../marking/compute-result";
 import { HttpError, forbidden, notFound, type Caller, type Handlers } from "./router";
 
@@ -76,6 +77,11 @@ export function makeHandlers(deps: ApiDeps): Handlers {
   async function summary(copy: Copy, exam: Exam, forStudent: boolean): Promise<CopySummary> {
     const result = forStudent && !exam.resultsReleased ? undefined : await store.getResult(copy.id);
     return result ? { copy, total: result.total, maxTotal: result.maxTotal, flaggedCount: result.flaggedCount } : { copy };
+  }
+
+  async function resultsOf(examId: string): Promise<Result[]> {
+    const copies = await store.listCopiesByExam(examId);
+    return (await Promise.all(copies.map((c) => store.getResult(c.id)))).filter((r): r is Result => r !== undefined);
   }
 
   async function latestRubric(examId: string): Promise<Rubric> {
@@ -364,6 +370,31 @@ export function makeHandlers(deps: ApiDeps): Handlers {
       await store.putResult(next);
       await store.putCopy({ ...copy, status: next.flaggedCount > 0 ? "needs_review" : "marked", updatedAt: now() });
       return next;
+    },
+
+    // ---------- Class view and measurement ----------
+
+    async getHeatmap({ caller, params }) {
+      const exam = await ownExam(caller, params.examId!);
+      const rubric = await store.getLatestLockedRubric(exam.id);
+      if (!rubric) throw new HttpError("rubric_not_locked", "Lock the rubric first");
+      return computeHeatmap(rubric, await resultsOf(exam.id), now());
+    },
+
+    async saveTeacherMarks({ caller, params, body }) {
+      const { copy } = await copyFor(caller, params.copyId!);
+      const marks = { copyId: copy.id, examId: copy.examId, ...body, enteredBy: caller.id, enteredAt: now() };
+      await store.putTeacherMarks(marks);
+      return marks;
+    },
+
+    async getAgreement({ caller, params }) {
+      const exam = await ownExam(caller, params.examId!);
+      const rubric = await store.getLatestLockedRubric(exam.id);
+      if (!rubric) throw new HttpError("rubric_not_locked", "Lock the rubric first");
+      const copies = await store.listCopiesByExam(exam.id);
+      const teacherMarks = (await Promise.all(copies.map((c) => store.getTeacherMarks(c.id)))).filter((t) => t !== undefined);
+      return computeAgreement(rubric, await resultsOf(exam.id), teacherMarks, now());
     },
   };
 }

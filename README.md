@@ -22,7 +22,9 @@ Built for **Winter Hacks** (WeMakeDevs x AWS Builder Center), 17–20 Dec 2026.
 | PDF → page images (pdf.js, runs locally, 11 tests) | ✅ Works locally; not yet on Lambda |
 | Marking rules in code: quote check, step flags, OR choices, totals | ✅ Works locally (tests rebuild the demo result exactly); not yet on Lambda |
 | Model gateway (Bedrock Converse, Zod-checked replies, one retry, fixture mode) | ✅ Works in fixture mode (tests); first live Bedrock call not yet made |
-| AWS backend (SAM, Lambda, Step Functions, S3, DynamoDB, Cognito) | ⏳ Planned |
+| Marking pipeline steps (PDF → pages → Textract → split → mark each question → total) | ✅ Runs end to end in tests on the demo (fixture mode); not yet run on AWS |
+| HTTP API (every contract route: courses, exams, rubric, uploads, copies, review, heatmap, agreement) | ✅ Works in tests with in-memory storage; not yet deployed |
+| AWS backend (SAM template: Lambda, Step Functions, S3, DynamoDB, Cognito, HTTP API) | ✅ Template validates and Lambdas bundle; first deploy pending |
 | Handwriting reading + step marking (Bedrock, Textract) | ⏳ Planned |
 | Screens: rubric editor, review, student report, class heatmap | ⏳ Planned |
 | Deployed link (Amplify Hosting) | ⏳ Planned |
@@ -109,7 +111,7 @@ To redraw after changes: `node scripts/architecture.cjs docs/architecture.svg`, 
 
 - **Node.js 22+** and **npm 11+**
 - **Git**
-- For the backend (once it lands): **AWS CLI v2**, **AWS SAM CLI**, and an AWS account with Bedrock model access in `us-east-1`
+- For the backend: **AWS CLI v2**, **AWS SAM CLI** (no Docker needed), and an AWS account signed in with `aws login`, region `ap-south-1` (Mumbai), with Bedrock model access for live marking
 
 ### Run the web app
 
@@ -131,6 +133,9 @@ npm run dev:web        # http://localhost:3001
 | `npm test` | Runs every package's tests |
 | `npm run pdf:pages -w api -- <file.pdf>` | Turns a PDF into page images locally (`--demo` for a synthetic one); output in `apps/api/.out/` (gitignored) |
 | `npm run check-fixtures` | Validates `fixtures/` against the contract and re-checks every total |
+| `npm run bundle -w api` | Bundles every Lambda into `apps/api/dist/` (esbuild; the PDF Lambdas get Linux arm64 pdf.js and canvas) |
+| `npm run deploy -w api` | Bundles, then `sam deploy` (stack `touchstone-dev`, `ap-south-1`, fixture mode by default; see `apps/api/samconfig.toml`) |
+| `npm run model:smoke -w api` | One real Bedrock marking call on the synthetic demo, to check model access |
 | `npm run env:generate` | Regenerates typed env variables from `apps/web/.env.schema` (varlock) |
 
 ### Environment variables

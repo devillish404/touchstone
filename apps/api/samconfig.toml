@@ -1,0 +1,18 @@
+# sam deploy settings (no secrets here). Deploy: npm run deploy -w api
+version = 0.1
+
+[default.global.parameters]
+stack_name = "touchstone-dev"
+region = "ap-south-1"
+
+[default.deploy.parameters]
+capabilities = "CAPABILITY_IAM"
+resolve_s3 = true
+s3_prefix = "touchstone-dev"
+confirm_changeset = false
+fail_on_empty_changeset = false
+# fixture: replays the demo recording (no Bedrock/Textract cost). Switch to bedrock when model access is granted.
+parameter_overrides = "Stage=dev ModelMode=fixture"
+
+[default.validate.parameters]
+lint = true
