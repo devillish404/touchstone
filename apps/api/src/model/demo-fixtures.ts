@@ -43,12 +43,27 @@ export function fixtureLookup(set = "demo"): FixtureLookup {
     })),
   };
 
+  // A rubric drafted in fixture mode numbers its questions by position ("q1", "q2", "q3", "q4",
+  // steps "q3-s1"), not with the demo's own ids ("q3a", steps "q3a-s1"). Map position to the demo
+  // question, and rename the step ids in the recorded reply to the drafted ones.
+  const demoIdByDraftedId = new Map(rubric.questions.map((q, i) => [`q${i + 1}`, q.id]));
+  const renameSteps = (reply: unknown, from: string, to: string): unknown => {
+    if (from === to || !reply || typeof reply !== "object" || !("proposals" in reply)) return reply;
+    const marking = reply as ModelMarking;
+    return { ...marking, proposals: marking.proposals.map((p) => ({ ...p, stepId: p.stepId.replace(`${from}-`, `${to}-`) })) };
+  };
+
   // Any copy replays the demo recording: "<anyCopyId>/q2" falls back to "<demoCopyId>/q2".
   return (task, key) => {
     if (task === "draft_rubric") return draft;
     const exact = replies.get(`${task}:${key}`);
     if (exact !== undefined) return exact;
-    const [, ...rest] = key.split("/");
-    return replies.get(`${task}:${[result.copyId, ...rest].join("/")}`);
+    const [, questionId, ...rest] = key.split("/");
+    if (questionId === undefined) return replies.get(`${task}:${result.copyId}`);
+    const byId = replies.get(`${task}:${[result.copyId, questionId, ...rest].join("/")}`);
+    if (byId !== undefined) return byId;
+    const demoId = demoIdByDraftedId.get(questionId);
+    if (!demoId) return undefined;
+    return renameSteps(replies.get(`${task}:${[result.copyId, demoId, ...rest].join("/")}`), demoId, questionId);
   };
 }

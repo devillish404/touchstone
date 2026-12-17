@@ -159,6 +159,15 @@ describe("fixture mode", () => {
     await assert.rejects(new FixtureGateway(fixtureLookup()).run({ ...request, fixtureKey: "copy-07/q99" }), FixtureMissingError);
   });
 
+  test("a rubric drafted in fixture mode (questions numbered by position) still finds the recording", () => {
+    const lookup = fixtureLookup();
+    // The demo's 3rd question is "q3a" with steps "q3a-s1", "q3a-s2"; a drafted rubric calls it "q3".
+    const reply = lookup("mark", "any-new-copy/q3") as { proposals: { stepId: string }[] };
+    assert.deepEqual(reply.proposals.map((p) => p.stepId), ["q3-s1", "q3-s2"]);
+    assert.ok(lookup("feedback", "any-new-copy/q3"), "feedback found by position too");
+    assert.equal(lookup("mark", "any-new-copy/q9"), undefined);
+  });
+
   test("bedrock mode is chosen by MODEL_MODE", () => {
     assert.ok(createGateway({ MODEL_MODE: "bedrock" }, () => fixtureLookup()) instanceof BedrockGateway);
     assert.throws(() => createGateway({ MODEL_MODE: "live" }, () => fixtureLookup()));

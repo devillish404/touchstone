@@ -11,7 +11,8 @@
     "model:smoke": "tsx scripts/model-smoke.ts",
     "bundle": "tsx scripts/bundle.ts",
     "deploy": "npm run bundle && sam deploy",
-    "lambda:selftest": "tsx scripts/lambda-selftest.ts"
+    "lambda:selftest": "tsx scripts/lambda-selftest.ts",
+    "live:e2e": "tsx scripts/live-e2e.ts"
   },
   "dependencies": {
     "@aws-sdk/client-bedrock-runtime": "^3.1192.0",
@@ -31,6 +32,7 @@
     "@touchstone/config": "*",
     "@types/aws-lambda": "^8.10.165",
     "@types/node": "^26.6.12",
+    "aws-amplify": "^6.22.3",
     "esbuild": "^0.28.2",
     "tsx": "^4.23.16",
     "typescript": "^6.0.3"
