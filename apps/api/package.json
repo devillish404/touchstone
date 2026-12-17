@@ -10,7 +10,8 @@
     "pdf:pages": "tsx scripts/pdf-pages.ts",
     "model:smoke": "tsx scripts/model-smoke.ts",
     "bundle": "tsx scripts/bundle.ts",
-    "deploy": "npm run bundle && sam deploy"
+    "deploy": "npm run bundle && sam deploy",
+    "lambda:selftest": "tsx scripts/lambda-selftest.ts"
   },
   "dependencies": {
     "@aws-sdk/client-bedrock-runtime": "^3.1192.0",

@@ -12,6 +12,7 @@ import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { build } from "esbuild";
 
 const root = resolve(import.meta.dirname, "..");
@@ -31,13 +32,11 @@ const functions: Record<string, [string, string]> = {
 };
 
 const NATIVE = ["@napi-rs/canvas", "pdfjs-dist"];
-const needsNative = (src: string) => src.endsWith("pdf.ts");
+const needsNative = (src: string) => /pdf[^/]*\.ts$/.test(src);
 const versionOf = (pkg: string) => (JSON.parse(readFileSync(require.resolve(`${pkg}/package.json`), "utf8")) as { version: string }).version;
 
-rmSync(dist, { recursive: true, force: true });
-
-for (const [name, [src, exported]] of Object.entries(functions)) {
-  const out = join(dist, name);
+/** Bundles one function into `out`. `cpu` picks the native builds (arm64 on Lambda; x64 for a local Linux test). */
+export async function bundleOne(name: string, src: string, exported: string, out: string, cpu: "arm64" | "x64" = "arm64") {
   mkdirSync(out, { recursive: true });
   const result = await build({
     stdin: { contents: `export { ${exported} as handler } from ${JSON.stringify(join(root, src))};`, resolveDir: root, loader: "ts" },
@@ -61,11 +60,16 @@ for (const [name, [src, exported]] of Object.entries(functions)) {
     writeFileSync(join(out, "package.json"), JSON.stringify(pkg, null, 2));
     execFileSync(
       process.platform === "win32" ? "npm.cmd" : "npm",
-      ["install", "--omit=dev", "--no-package-lock", "--no-audit", "--no-fund", "--workspaces=false", "--os=linux", "--cpu=arm64", "--libc=glibc"],
+      ["install", "--omit=dev", "--no-package-lock", "--no-audit", "--no-fund", "--workspaces=false", "--os=linux", `--cpu=${cpu}`, "--libc=glibc"],
       { cwd: out, stdio: "inherit", shell: process.platform === "win32" },
     );
   }
 
   const bytes = Object.values(result.metafile.outputs).reduce((n, o) => n + o.bytes, 0);
-  console.log(`${name.padEnd(13)} ${(bytes / 1024).toFixed(0).padStart(6)} KB${needsNative(src) ? "  + pdf.js, canvas (linux arm64)" : ""}`);
+  console.log(`${name.padEnd(13)} ${(bytes / 1024).toFixed(0).padStart(6)} KB${needsNative(src) ? `  + pdf.js, canvas (linux ${cpu})` : ""}`);
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  rmSync(dist, { recursive: true, force: true });
+  for (const [name, [src, exported]] of Object.entries(functions)) await bundleOne(name, src, exported, join(dist, name));
 }
