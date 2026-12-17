@@ -1,0 +1,23 @@
+{
+  "name": "api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Touchstone backend: Lambda handlers and the marking pipeline (deployed with AWS SAM).",
+  "scripts": {
+    "check-types": "tsc --noEmit",
+    "test": "tsx --test \"src/**/*.test.ts\"",
+    "pdf:pages": "tsx scripts/pdf-pages.ts"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "@touchstone/shared": "*",
+    "pdfjs-dist": "^6.5.438"
+  },
+  "devDependencies": {
+    "@touchstone/config": "*",
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3"
+  }
+}

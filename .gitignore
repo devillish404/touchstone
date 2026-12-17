@@ -64,3 +64,6 @@ samconfig.local.toml
 data/private/
 *.pdf
 !fixtures/**/*.pdf
+
+# Local output of api scripts (may contain real scans: never commit)
+apps/api/.out/
