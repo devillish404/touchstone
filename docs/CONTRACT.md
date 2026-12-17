@@ -64,7 +64,7 @@ For each step of each attempted question, in this order:
 
 1. **Parse.** The model's reply must match `ModelMarking`, with one proposal per step and no unknown step ids. Otherwise it's retried once, then the copy fails with `pipeline_failed`.
 2. **Evidence.**
-   - `quote`: search the answer for it (see "Finding a quote"). If it's not found, the mark is **0** and the flag is `quote_not_found`.
+   - `quote`: search the answer for it (see "Finding a quote"). If it's not found, the mark is **0** and, if the model had proposed marks, the flag is `quote_not_found`.
    - `none` with marks above 0: the mark is **0**, flag `no_evidence`. *No evidence, no mark.*
    - `region` (e.g. a diagram): keep the marks and flag `region_evidence`. A person must look.
 3. **Cap.** If the marks exceed the step's marks, cap them and flag `over_max`.
@@ -82,15 +82,17 @@ Then:
   - `best`: the side with the most marks (on a tie, the first attempted).
   - If neither side was attempted, the first side in the rubric counts, with 0 marks.
 - **Total** is the sum over counted questions. **maxTotal** is `rubricMaxMarks(rubric)`, where each choice group counts once.
-- **flaggedCount** is the number of steps with a flag and no review. If it's above 0 the copy is `needs_review`, otherwise `marked`.
+- **flaggedCount** is the number of steps with a flag and no review, in **counted** questions (a flag on the side of an "OR" choice that doesn't count changes nothing). If it's above 0 the copy is `needs_review`, otherwise `marked`.
 - Results are **recomputed** after every review. Nothing is added up by hand or by a model.
 
 ### Finding a quote
 
-1. Normalise both texts: Unicode NFC, lower case, collapse spaces and line breaks, and treat look-alike symbols as the same (`×`/`x`, `−`/`-`, `Ω`/`ohm`).
+1. Normalise both texts: Unicode NFC, lower case, remove all spaces and line breaks (OCR spacing in handwriting is unreliable, so `V=IR` matches `V = IR`), and treat look-alike symbols as the same (`×`/`x`, `−`/`-`, `Ω`/`ohm`, curly/straight quotes, `÷`/`/`).
 2. Look for an exact match first.
-3. Otherwise slide a window of the quote's length over the answer. A similarity of at least `QUOTE_MATCH_THRESHOLD` (0.85) counts as found.
-4. Record the matching word ids, so the review screen can highlight them on the scan.
+3. Otherwise try every run of whole words of about the quote's length. The most similar run counts as found if its similarity (by edit distance) is at least `QUOTE_MATCH_THRESHOLD` (0.85).
+4. Record the matching word ids (always whole words), so the review screen can highlight them on the scan.
+
+The code is `apps/api/src/marking/`.
 
 ## Rubric lifecycle
 
