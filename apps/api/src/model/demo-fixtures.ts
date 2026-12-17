@@ -8,6 +8,7 @@ import type { FixtureLookup } from "./fixture";
  * - mark  "<copyId>/<questionId>": the proposals stored in result.json
  * - split "<copyId>": the answers in answers.json, by question number
  * - feedback "<copyId>/<questionId>": the feedback stored in result.json
+ * A key for any other copy id falls back to the recorded copy, so fixture mode works for every upload.
  */
 export function fixtureLookup(set = "demo"): FixtureLookup {
   const rubric = loadFixture(set, "rubric.json", Rubric);
@@ -28,5 +29,11 @@ export function fixtureLookup(set = "demo"): FixtureLookup {
   };
   replies.set(`split:${result.copyId}`, split);
 
-  return (task, key) => replies.get(`${task}:${key}`);
+  // Any copy replays the demo recording: "<anyCopyId>/q2" falls back to "<demoCopyId>/q2".
+  return (task, key) => {
+    const exact = replies.get(`${task}:${key}`);
+    if (exact !== undefined) return exact;
+    const [, ...rest] = key.split("/");
+    return replies.get(`${task}:${[result.copyId, ...rest].join("/")}`);
+  };
 }

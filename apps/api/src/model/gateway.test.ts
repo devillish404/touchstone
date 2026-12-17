@@ -156,7 +156,7 @@ describe("fixture mode", () => {
   });
 
   test("a missing fixture fails loudly", async () => {
-    await assert.rejects(new FixtureGateway(fixtureLookup()).run({ ...request, fixtureKey: "copy-99/q1" }), FixtureMissingError);
+    await assert.rejects(new FixtureGateway(fixtureLookup()).run({ ...request, fixtureKey: "copy-07/q99" }), FixtureMissingError);
   });
 
   test("bedrock mode is chosen by MODEL_MODE", () => {

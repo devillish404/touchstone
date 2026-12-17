@@ -118,3 +118,14 @@ describe("HTTP API", () => {
     assert.equal((await call(stranger, "GET", `/copies/${copyId}`)).status, 403);
   });
 });
+
+describe("caller from the login token", () => {
+  test("role comes from the Cognito group, however the authorizer writes it", async () => {
+    const { callerOf, groupsOf } = await import("./caller");
+    assert.deepEqual(groupsOf("[teacher]"), ["teacher"]);
+    assert.deepEqual(groupsOf("[admins student]"), ["admins", "student"]);
+    assert.deepEqual(groupsOf(["teacher"]), ["teacher"]);
+    assert.deepEqual(callerOf({ sub: "u1", email: "a@example.com", "cognito:groups": "[student]" }), { id: "u1", role: "student", email: "a@example.com" });
+    assert.equal(callerOf({ sub: "u1", email: "a@example.com" }), null);
+  });
+});
