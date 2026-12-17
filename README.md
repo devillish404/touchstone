@@ -111,7 +111,7 @@ To redraw after changes: `node scripts/architecture.cjs docs/architecture.svg`, 
 
 - **Node.js 22+** and **npm 11+**
 - **Git**
-- For the backend: **AWS CLI v2**, **AWS SAM CLI** (no Docker needed), and an AWS account signed in with `aws login`, region `ap-south-1` (Mumbai), with Bedrock model access for live marking
+- For the backend: **AWS CLI v2**, **AWS SAM CLI** (no Docker needed), and an AWS account signed in with `aws login`, region `ap-southeast-2` (Sydney: the only region this AWS account allows on its plan), with Bedrock model access for live marking
 
 ### Run the web app
 
@@ -134,7 +134,7 @@ npm run dev:web        # http://localhost:3001
 | `npm run pdf:pages -w api -- <file.pdf>` | Turns a PDF into page images locally (`--demo` for a synthetic one); output in `apps/api/.out/` (gitignored) |
 | `npm run check-fixtures` | Validates `fixtures/` against the contract and re-checks every total |
 | `npm run bundle -w api` | Bundles every Lambda into `apps/api/dist/` (esbuild; the PDF Lambdas get Linux arm64 pdf.js and canvas) |
-| `npm run deploy -w api` | Bundles, then `sam deploy` (stack `touchstone-dev`, `ap-south-1`, fixture mode by default; see `apps/api/samconfig.toml`) |
+| `npm run deploy -w api` | Bundles, then `sam deploy` (stack `touchstone-dev`, `ap-southeast-2`, fixture mode by default; see `apps/api/samconfig.toml`) |
 | `npm run model:smoke -w api` | One real Bedrock marking call on the synthetic demo, to check model access |
 | `npm run env:generate` | Regenerates typed env variables from `apps/web/.env.schema` (varlock) |
 

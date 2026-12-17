@@ -16,7 +16,7 @@ Parameters:
     Description: fixture replays recorded model replies (no Bedrock cost); bedrock calls the models.
   ModelId:
     Type: String
-    Default: in.anthropic.claude-sonnet-5
+    Default: au.anthropic.claude-sonnet-4-6
     Description: Bedrock model or inference profile id used for every task (until the benchmark picks per task).
   WebOrigins:
     Type: CommaDelimitedList
