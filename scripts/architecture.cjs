@@ -45,7 +45,7 @@ text(62, 452, 'AWS Step Functions · marking pipeline', 't');
 text(62, 474, 'Map state: every copy in the class runs in parallel', 's');
 line([[820, 350], [820, 420]], 'start marking', [880, 395]);
 const steps = [
-  ['code', 'Prepare pages', ['PDF → images, rotate,', 'clean up (mupdf, sharp)']],
+  ['code', 'Prepare pages', ['PDF → images, rotate,', 'clean up (pdf.js)']],
   ['ai', 'Read handwriting', ['Bedrock vision model', '+ Textract word positions']],
   ['ai', 'Split by question', ['finds answers across pages', 'unsure splits → teacher']],
   ['ai', 'Mark each question', ['Map: questions in parallel', 'step: mark · quote · confidence', 'mistake tag']],

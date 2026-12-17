@@ -33,7 +33,7 @@
 - API: API Gateway + Node.js 22 TypeScript Lambdas, deployed with the SAM CLI.
 - Pipeline: Step Functions (copies and questions run in parallel).
 - Storage: S3 (scans) and DynamoDB (everything else).
-- AI: Bedrock vision models (picked by our own benchmark) and Textract (word positions). PDFs become page images with mupdf and sharp.
+- AI: Bedrock vision models (picked by our own benchmark) and Textract (word positions). PDFs become page images with pdf.js and @napi-rs/canvas (mupdf was dropped: it is AGPL).
 - Contract: Zod schemas in `packages/shared`, used by both the frontend and the Lambdas.
 - Fixture mode: the app runs without AWS on recorded outputs (for dev and as a demo backup).
 - Diagram: `docs/architecture.png` (source: `docs/architecture.svg`, made by `scripts/architecture.cjs`).
