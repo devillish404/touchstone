@@ -1,0 +1,3 @@
+{
+  "extends": "@touchstone/config/tsconfig.base.json"
+}

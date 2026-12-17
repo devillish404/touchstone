@@ -1,0 +1,35 @@
+{
+  "name": "touchstone",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "type": "module",
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "check-types": "turbo run check-types",
+    "dev:web": "turbo run dev -F web --",
+    "env:generate": "varlock codegen --path ./apps/web/",
+    "postinstall": "varlock codegen --path ./apps/web/"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@touchstone/config": "*",
+    "@types/node": "^26.6.12",
+    "turbo": "^2.11.15",
+    "typescript": "^6.0.3",
+    "varlock": "1.26.0"
+  },
+  "overrides": {
+    "@next/env": "npm:@varlock/nextjs-integration@2.0.1"
+  },
+  "packageManager": "npm@11.19.0",
+  "allowScripts": {
+    "esbuild": true,
+    "sharp": true
+  }
+}
