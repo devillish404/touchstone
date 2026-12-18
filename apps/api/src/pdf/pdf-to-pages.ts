@@ -1,6 +1,5 @@
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
-import { pathToFileURL } from "node:url";
 import { createCanvas } from "@napi-rs/canvas";
 import { getDocument, type PDFPageProxy } from "pdfjs-dist/legacy/build/pdf.mjs";
 
@@ -56,7 +55,9 @@ const MAX_SIDE = 4000;
 // pdf.js needs its font, character-map and decoder files on disk (fonts for typed PDFs,
 // wasm decoders for JPEG 2000 / JBIG2 scans).
 const pdfjsRoot = dirname(createRequire(import.meta.url).resolve("pdfjs-dist/package.json"));
-const assetUrl = (folder: string) => pathToFileURL(join(pdfjsRoot, folder) + "/").href;
+// The Node binary factory passes this string to fs.readFile. A file: URL
+// string breaks bundled fonts on Lambda, where system fonts are absent.
+const assetUrl = (folder: string) => join(pdfjsRoot, folder) + "/";
 
 type RenderContext = Parameters<PDFPageProxy["render"]>[0]["canvasContext"];
 

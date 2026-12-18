@@ -1,3 +1,4 @@
+import { reserve } from "../model/allowance";
 import { DetectDocumentTextCommand, TextractClient, type Block } from "@aws-sdk/client-textract";
 import type { Word } from "@touchstone/shared";
 
@@ -45,11 +46,20 @@ export function wordsFromBlocks(pageIndex: number, blocks: readonly Block[]): Wo
 
 export class TextractReader implements Reader {
   readonly source = "textract" as const;
-  constructor(private readonly client = new TextractClient({})) {}
+  constructor(private readonly client = new TextractClient({ maxAttempts: 1 })) {}
 
   async readPage(page: { index: number; jpeg: Uint8Array }) {
-    const out = await this.client.send(new DetectDocumentTextCommand({ Document: { Bytes: page.jpeg } }));
-    return wordsFromBlocks(page.index, out.Blocks ?? []);
+    for (let retry = 0; ; retry++) {
+      await reserve("ocr");
+      try {
+        const out = await this.client.send(new DetectDocumentTextCommand({ Document: { Bytes: page.jpeg } }));
+        return wordsFromBlocks(page.index, out.Blocks ?? []);
+      } catch (error) {
+        if (!(error instanceof Error) || !["ProvisionedThroughputExceededException", "ThrottlingException"].includes(error.name) || retry >= 5)
+          throw error;
+        await new Promise((resolve) => setTimeout(resolve, 1100 * 2 ** retry + Math.random() * 800));
+      }
+    }
   }
 }
 
