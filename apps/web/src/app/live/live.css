@@ -1,0 +1,169 @@
+.classroom {
+  max-width: 72rem;
+  margin: auto;
+  padding: 1.2rem clamp(1rem, 4vw, 3.6rem) 6rem;
+  overflow-wrap: anywhere;
+}
+.classroom header,
+.classroom .line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.classroom header {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 1.1rem;
+}
+.classroom h1,
+.classroom h2 {
+  font-family: var(--font-gloock), serif;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.classroom h1 {
+  font-size: clamp(2rem, 5vw, 3.4rem);
+  margin: 0.7rem 0 1.2rem;
+}
+.classroom h2 {
+  font-size: 1.5rem;
+  margin: 1rem 0;
+}
+.classroom h3 {
+  font-weight: 650;
+  margin: 0.4rem 0;
+}
+.classroom .eyebrow {
+  color: var(--ink);
+  font:
+    0.74rem var(--font-martian),
+    monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.classroom section,
+.classroom details,
+.classroom article {
+  margin: 1.5rem 0;
+  border-top: 1px solid var(--border);
+  padding: 1.2rem 0;
+}
+.classroom p {
+  margin: 0.5rem 0;
+  max-width: 65ch;
+}
+.classroom button:not([aria-label]),
+.classroom .action {
+  background: var(--foreground);
+  color: var(--background);
+  min-height: 2.75rem;
+  border-radius: 0.5rem;
+  font-weight: 600;
+  padding: 0.6rem 1.05rem;
+  cursor: pointer;
+}
+.classroom button.quiet:not([aria-label]) {
+  color: var(--ink);
+  background: transparent;
+  padding: 0.45rem 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.classroom button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.classroom :focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+.classroom summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--ink);
+  padding: 0.4rem 0;
+}
+.classroom form,
+.classroom .fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 1rem;
+  margin: 1rem 0;
+}
+.classroom label {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+  font-weight: 550;
+  flex: 1 1 10rem;
+}
+.classroom input,
+.classroom textarea,
+.classroom select {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--border);
+  padding: 0.65rem 0.8rem;
+  background: var(--background);
+  color: var(--foreground);
+  font-weight: 400;
+  border-radius: 0.45rem;
+}
+.classroom input[type="file"]::file-selector-button {
+  margin-right: 0.6rem;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+.classroom .notice {
+  border-left: 3px solid var(--gold);
+  padding: 0.5rem 1rem;
+  background: var(--muted);
+}
+.classroom .row {
+  border-bottom: 1px solid var(--border);
+  padding: 0.8rem 0;
+  font-variant-numeric: tabular-nums;
+}
+.classroom .login {
+  max-width: 30rem;
+  margin: 9vh auto 0;
+}
+.classroom .login label {
+  flex-basis: 100%;
+}
+.classroom .meter {
+  height: 0.5rem;
+  background: var(--muted);
+  margin: 0.5rem 0 1.1rem;
+}
+.classroom .meter span {
+  display: block;
+  height: 100%;
+  background: var(--redpen);
+}
+.classroom fieldset {
+  min-width: 0;
+}
+.classroom .stamp {
+  font-family: var(--font-martian), monospace;
+  color: var(--redpen);
+}
+.classroom .status {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--background);
+  padding: 0.5rem 0;
+}
+.classroom .scan {
+  display: inline-block;
+  margin-right: 1rem;
+  text-decoration: underline;
+  color: var(--ink);
+}
+.classroom input[type="number"] {
+  max-width: 8rem;
+}

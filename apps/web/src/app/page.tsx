@@ -15,69 +15,24 @@ type Actor = "teacher" | "ai" | "code";
 
 const ACTOR: Record<Actor, { label: string; className: string }> = {
   teacher: { label: "Instructor", className: "text-redpen border-redpen/40" },
-  ai: { label: "AI suggests", className: "text-ink border-ink/40" },
-  code: { label: "Code decides", className: "text-foreground border-foreground/40" },
+  ai: { label: "Text recognition", className: "text-ink border-ink/40" },
+  code: { label: "Marking rules", className: "text-foreground border-foreground/40" },
 };
 
 const FLOW: { actor: Actor; title: string; body: string }[] = [
-  {
-    actor: "teacher",
-    title: "Set up the course, add an exam",
-    body: "One course per section, joined once with a code. Add a quiz, mid-sem or end-sem, and upload its question paper, plus your marking scheme if you have one.",
-  },
-  {
-    actor: "ai",
-    title: "A step rubric is drafted",
-    body: "Each question is broken into the steps that earn marks: formula, substitution, answer, unit, value points.",
-  },
-  {
-    actor: "teacher",
-    title: "You edit it, then lock it",
-    body: "Steps the AI added are labelled, so nothing slips in unseen. Only a locked rubric can mark a copy.",
-  },
-  {
-    actor: "ai",
-    title: "Every step gets a proposal",
-    body: "The handwriting is read and split by question. Each step gets full, partial or none, with a quote from the student's own answer.",
-  },
-  {
-    actor: "code",
-    title: "The quote is checked",
-    body: "No quote in the answer, no mark. Marks are capped at the rubric, totals are added by code, and doubtful marks are flagged.",
-  },
-  {
-    actor: "teacher",
-    title: "You review only the flagged steps",
-    body: "Approve or override. Your word wins, and the copy's total is worked out again on the spot.",
-  },
+  {actor:"teacher",title:"Create a course and an exam",body:"Students join your section with a code. Choose the total marks and upload a numbered question paper and solution."},
+  {actor:"ai",title:"Read the paper and solution",body:"Text recognition extracts the printed questions. The app pairs each one with its numbered solution and drafts criteria from explicit mark allocations."},
+  {actor:"teacher",title:"Lock the marking scheme",body:"Check the wording, topics and marks. Enter exact answers for questions that have a single objective criterion."},
+  {actor:"ai",title:"Read each answer script",body:"Start each answer on a new line with Q1, Q2 and so on. You can compare the extracted text with the scan."},
+  {actor:"code",title:"Check objective answers",body:"The app checks the complete answer against your key. Missing labels, uncertain readings and unexpected variants need review."},
+  {actor:"teacher",title:"Review the marks and release results",body:"Check the suggested marks for open responses and confirm uncertain answers. See which steps cost the class marks. Students can then read your comments on their own papers."},
 ];
 
 const FAQ = [
-  {
-    question: "Does the AI decide the final marks?",
-    answer:
-      "No. The model only proposes a mark for each step, with a quote and how sure it is. Plain code checks the quote is really in the answer, keeps the mark within the rubric and adds up the total. The model has nowhere to put a total.",
-  },
-  {
-    question: "What happens if the quote isn't in the student's answer?",
-    answer:
-      "The step gets 0 and a flag that says the quote wasn't found. The same goes for marks proposed with no evidence at all. A diagram or other region is never marked on its own: a person has to look.",
-  },
-  {
-    question: "Which marks will I have to check?",
-    answer:
-      "Only the flagged ones: where the model was less than sure, the handwriting was hard to read, the verdict didn't match the marks, or partial marks were given on an all-or-nothing step. Everything else you can trust or spot-check.",
-  },
-  {
-    question: "Which courses can it evaluate?",
-    answer:
-      "Answers written in English with steps or points to check: derivations and numericals in physics, maths and engineering, and theory answers marked by value points. A diagram is never marked on its own: a person has to look.",
-  },
-  {
-    question: "What happens to the students' answer books?",
-    answer:
-      "Scans start after the cover page, so no name, roll number or student ID is ever uploaded. A copy is only known as \u201cCopy 07\u201d. Scans stay in a private bucket, and students see their result only after you release it.",
-  },
+  {question:"Does AI decide the final marks?",answer:"The pilot checks objective answers against the key you lock. For short English explanations, AI compares the answer with each criterion and quotes supporting text. You confirm or change the marks before release."},
+  {question:"What if the scan is hard to read?",answer:"Open the original page to check flagged answers. A failed scan needs attention before you can release the class results."},
+  {question:"Which papers can I try?",answer:"Use synthetic English PDFs. Number questions and solutions alike. The pilot accepts up to eight pages for each source document and twenty pages per answer script."},
+  {question:"Who sees the results?",answer:"The course instructor can review submitted papers and class statistics. After release, students can see their own marks and feedback. Leave names and student IDs out of uploads. The pilot does not remove them automatically."},
 ];
 
 function Eyebrow({ children, className }: { children: React.ReactNode; className?: string }) {
@@ -103,7 +58,8 @@ function SiteHeader() {
             Questions
           </a>
           <ModeToggle />
-          <Link href="/sign-in" className={cn(buttonVariants({ size: "lg" }), "ml-2 px-4 text-sm")}>
+          <Link href="/live" className="px-2 text-sm font-semibold text-ink">Classroom</Link>
+          <Link href="/sign-in" className={cn(buttonVariants({ size: "lg" }), "ml-2 hidden px-4 text-sm sm:inline-flex")}>
             Try the demo
           </Link>
         </nav>
@@ -120,15 +76,14 @@ function Hero() {
           End-semester season · College courses
         </Eyebrow>
         <h1 className="mt-6 font-display text-[clamp(2.9rem,7vw,5.4rem)] leading-[0.98] tracking-[-0.02em] text-balance">
-          <TextAnimation delay={0.15}>Every mark,</TextAnimation>{" "}
+          <TextAnimation delay={0.15}>Where did</TextAnimation>{" "}
           <span className="relative inline-block">
-            <TextAnimation delay={0.35}>with its proof.</TextAnimation>
+            <TextAnimation delay={0.35}>marks go?</TextAnimation>
             <span aria-hidden="true" className="streak absolute -bottom-1 left-0 h-[0.14em] w-full animate-sweep" style={{ animationDelay: "0.9s" }} />
           </span>
         </h1>
         <p className="mt-8 max-w-xl text-lg leading-relaxed text-foreground/75 animate-rise" style={{ animationDelay: "0.6s" }}>
-          Touchstone evaluates handwritten answer books step by step, against the rubric you lock. Each mark quotes the student&rsquo;s
-          own line as evidence, so you check the doubtful ones instead of the whole pile.
+          Review each answer against the marking scheme you set. See where the class lost marks and give each student feedback on their own paper.
         </p>
         <div className="mt-10 flex flex-wrap items-center gap-3 animate-rise" style={{ animationDelay: "0.75s" }}>
           <Link href="/sign-in" className={cn(buttonVariants({ size: "lg" }), "group h-12 gap-2 px-6 text-[0.95rem]")}>
@@ -157,11 +112,10 @@ function HowItWorks() {
           <div className="lg:sticky lg:top-12 lg:self-start">
             <Eyebrow>How a copy is marked</Eyebrow>
             <h2 className="mt-4 font-display text-4xl leading-tight text-balance sm:text-5xl">
-              The model reads and suggests. Code decides.
+              From a paper to a class report.
             </h2>
             <p className="mt-5 max-w-sm leading-relaxed text-foreground/70">
-              Three hands touch every mark, and each one is labelled. You always know whether a line came from you, the AI, or
-              the rules.
+              The pilot reads numbered answers. You check the marking scheme and review open responses before students see their results.
             </p>
             <ul className="mt-8 flex flex-wrap gap-2" aria-label="Who does what">
               {(Object.keys(ACTOR) as Actor[]).map((a) => (
