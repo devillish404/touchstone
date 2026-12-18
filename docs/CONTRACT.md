@@ -25,7 +25,7 @@ User (Cognito: teacher | student; the teacher role is shown as "Instructor")
       │     └── Question (number, section, kind, topic, maxMarks, choiceGroup?)
       │           └── Step (kind, description, marks, acceptable[], partialAllowed, source)
       ├── Copy (one student's script: label "Copy 07", status, pages)
-      │     ├── Transcript → Word (text, page, line, box, OCR confidence)
+      │     ├── Transcript → Word (text, page, line, box, reading confidence)
       │     ├── Answer (one per question: text, word ids, attempted, order)
       │     └── Result (code only: total, maxTotal, flaggedCount, rubric version)
       │           └── QuestionResult (marks, counted, needsReview, feedback)
@@ -70,7 +70,7 @@ For each step of each attempted question, in this order:
 3. **Cap.** If the marks exceed the step's marks, cap them and flag `over_max`.
 4. **Verdict.** If the verdict is `none` but marks are above 0, the mark is **0**, flag `verdict_mismatch`. If it's `full` with less than the step's marks, or `partial` with 0 or full marks, flag `verdict_mismatch` and keep the (capped) marks.
 5. **Partial.** `partial` on a step with `partialAllowed: false` gets the flag `partial_not_allowed`.
-6. **Trust.** If the model's confidence is `medium` or `low`, flag `uncertain`. If any evidence word has an OCR confidence below `MIN_OCR_CONFIDENCE` (0.8), flag `hard_to_read`.
+6. **Trust.** If the model's confidence is `medium` or `low`, flag `uncertain`. If any evidence word has a reading confidence below `MIN_OCR_CONFIDENCE` (0.8), flag `hard_to_read`.
 
 Then:
 

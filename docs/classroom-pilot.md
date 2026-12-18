@@ -22,6 +22,8 @@ Use only synthetic data. No step automatically redacts a name, deletes a complet
 
 ## How a mark is decided
 
+> This describes the pilot as deployed. Newer code no longer uses Textract: Claude on Bedrock reads the pages in every mode. Redeploying the pilot from it needs Bedrock model access in that AWS account.
+
 The deployment uses `ModelMode=live` and `Judgment=nli`. Amazon Textract returns words, positions and confidence estimates. The rubric parser matches numbered questions to solutions. It splits explicit instructions such as “Award 1 mark for the equation” into separate criteria when they sum to the expected total. It does not infer an exact answer key.
 
 For open answers, the marking Lambda runs DeBERTa. It estimates whether the student's words support or contradict a statement. This task is called natural language inference. The input pair contains one answer and one approved criterion or alternative. Write criteria as complete claims. Break a multi-part answer into separately weighted claims to award partial credit. The model does not solve the question independently.

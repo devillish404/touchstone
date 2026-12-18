@@ -46,7 +46,7 @@ text(62, 474, 'Map state: every answer book in the section runs in parallel', 's
 line([[820, 350], [820, 420]], 'start marking', [880, 395]);
 const steps = [
   ['code', 'Prepare pages', ['PDF → images, rotate,', 'clean up (pdf.js)']],
-  ['ai', 'Read handwriting', ['Bedrock vision model', '+ Textract word positions']],
+  ['ai', 'Read handwriting', ['Claude reads the words', 'code places them by ink']],
   ['ai', 'Split by question', ['finds answers across pages', 'unsure splits → instructor']],
   ['ai', 'Mark each question', ['Map: questions in parallel', 'step: mark · quote · confidence', 'mistake tag']],
   ['code', 'Verify (no AI)', ['quote really exists?', 'clamp to rubric · totals', 'flag low confidence']],
@@ -62,13 +62,11 @@ const saveX = sx + 5 * (sw + gap);
 line([[saveX + sw / 2, sy], [saveX + sw / 2, 385], [1200, 385], [1200, 350]], 'results', [1290, 378]);
 
 box(330, 700, 420, 100, 'code', 'Model gateway (TypeScript)', ['every AI call: Bedrock Converse API', 'JSON checked by Zod · swap models by config'], 'CODE');
-box(810, 700, 330, 100, 'aws', 'Amazon Bedrock', ['Claude · Nova · Llama …', 'picked by our handwriting benchmark'], 'AWS');
-box(1200, 700, 360, 100, 'aws', 'Amazon Textract', ['word positions on the scan', '→ evidence highlighted'], 'AWS');
+box(810, 700, 330, 100, 'aws', 'Amazon Bedrock', ['Claude Sonnet 4.6', 'reads pages · suggests marks'], 'AWS');
 const readX = sx + 1 * (sw + gap) + sw / 2, markX = sx + 3 * (sw + gap) + sw / 2;
 line([[readX, 620], [470, 700]]);
 line([[markX, 620], [640, 700]]);
 line([[750, 750], [810, 750]]);
-line([[readX + 40, 620], [readX + 40, 665], [1380, 665], [1380, 700]]);
 line([[1560, 155], [1585, 155], [1585, 680], [545, 680], [545, 700]], null, null, { color: '#7C5CC4', dashed: true });
 
 text(40, 858, 'Around the app', 't');

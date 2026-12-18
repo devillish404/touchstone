@@ -10,7 +10,7 @@ Touchstone evaluates handwritten **college** answer books (English; quizzes, mid
 - `apps/web`: Next.js 16 (App Router), React 19, Tailwind 4. Hosted on AWS Amplify Hosting.
 - `packages/ui`: shared shadcn/ui components (Base UI). Add primitives with `npx shadcn@latest add <name>`.
 - VengeanceUI (`npx shadcn@latest add @vengeanceui/<name>`): use it only for showy pieces (hero, animated cards, bento grids). Don't add a second button, input or other basic control. Credit each component added in the README.
-- `apps/api` (planned): AWS SAM, Node.js 22 TypeScript Lambdas, Step Functions, S3, DynamoDB, Cognito, Bedrock, Textract.
+- `apps/api` (planned): AWS SAM, Node.js 22 TypeScript Lambdas, Step Functions, S3, DynamoDB, Cognito, Bedrock. No Textract: our AWS account can't use it, so Claude on Bedrock reads the pages.
 - `packages/shared` (planned): Zod schemas. **The contract between web and api.**
 - Next.js 16 differs from older versions: check `apps/web/AGENTS.md` and `node_modules/next/dist/docs/` before writing Next.js code.
 

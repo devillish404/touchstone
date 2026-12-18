@@ -13,15 +13,15 @@ Built for Winter Hacks (WeMakeDevs x AWS Builder Center), 17–20 Dec 2026.
 | Landing page (design system: paper, red pen, gold; see [docs/DESIGN.md](docs/DESIGN.md)) | ✅ Done |
 | Sign-in (Cognito): email sign-up with an emailed code, a role chosen once (instructor or student, never both) | ✅ Works against the deployed API (checked in Chrome and by `npm run live:e2e -w api`) |
 | College model in the contract, v2 (courses with code, term and section hold quizzes and exams; students join a course with its code; English only) | ✅ Schemas and docs |
-| Web app on the real API: every contract endpoint is called from the screens; no mock data | ⏳ Works up to handing in a copy. Marking needs page reading, which is blocked (see below). Instructors can't yet upload a copy for a student (no class list) |
+| Web app on the real API: every contract endpoint is called from the screens; no mock data | ⏳ Works up to handing in a copy. Marking with the new page reading is not yet deployed (see below). Instructors can't yet upload a copy for a student (no class list) |
 | Shared contract (Zod schemas: rubric, marks, API) | ✅ Written ([docs/CONTRACT.md](docs/CONTRACT.md)) |
 | PDF → page images (pdf.js, runs locally, 11 tests) | ✅ Works locally; not yet on Lambda |
 | Marking rules in code: quote check, step flags, OR choices, totals | ✅ Works in tests |
 | Model gateway (Bedrock Converse, Zod-checked replies, one retry) | ✅ Tested; live Claude Sonnet 4.6 calls work in Sydney |
-| Marking pipeline steps (PDF → pages → Textract → split → mark each question → total) | ⏳ Passes in tests. On AWS it stops at reading, because Textract is blocked on our AWS account |
+| Marking pipeline steps (PDF → pages → read → split → mark each question → total) | ⏳ Passes in tests. Reading now uses Claude on Bedrock; not yet run end to end on AWS |
 | HTTP API (every contract route: courses, exams, rubric, uploads, copies, review, heatmap, agreement, role choice) | ✅ Deployed to Sydney (ap-southeast-2) |
 | AWS backend (SAM template: Lambda, Step Functions, S3, DynamoDB, Cognito, HTTP API) | ✅ Deployed, with real model calls |
-| Handwriting reading + step marking on real scans (Bedrock, Textract) | ⏳ Not yet run live: Textract is blocked on our AWS account |
+| Page reading (Claude on Bedrock reads the words; code finds them on the page from the ink) | ✅ Works on made-up handwriting with live calls (`npm run read:check -w api`: handwriting fonts, a tilted phone photo, deliberate mistakes). Real handwriting not yet measured |
 | Screens: rubric editor, review, student report, class heatmap | ✅ Built |
 | Deployed link (Amplify Hosting) | ⏳ Planned |
 
@@ -64,7 +64,7 @@ To redraw after changes: `node scripts/architecture.cjs docs/architecture.svg`, 
 | Infrastructure as code | **AWS SAM** |
 | Marking pipeline | **AWS Step Functions** (every copy, and every question, in parallel) |
 | Storage | **Amazon S3** (scans, private) + **Amazon DynamoDB** |
-| AI | Amazon Textract for text recognition and DeBERTa for comparing answer text with rubric criteria. Bedrock inference is disabled in the pilot. |
+| AI | **Amazon Bedrock** (Claude Sonnet 4.6) for reading pages, drafting rubrics and suggesting marks. The classroom pilot was deployed earlier with Amazon Textract and DeBERTa instead |
 | PDF / images | pdf.js (renders pages), @napi-rs/canvas (WebP images) |
 | Contract | Zod schemas shared by the web app and the Lambdas |
 | Monitoring | Amazon CloudWatch and application request counters |
@@ -81,8 +81,7 @@ To redraw after changes: `node scripts/architecture.cjs docs/architecture.svg`, 
 | Step Functions | Runs the per-copy pipeline: prepare → read → split → mark → verify → save |
 | S3 | Question papers and scanned copies (private, short-lived upload links) |
 | DynamoDB | Courses, exams, locked rubrics, marks, instructor overrides |
-| Bedrock | Optional model gateway for rubric proposals and open responses when authorised |
-| Textract | Finds where words sit on the page, so evidence can be highlighted |
+| Bedrock | Claude reads each page, drafts rubrics, splits answers and suggests marks. Every call goes through one gateway |
 | SAM CLI | Builds and deploys the whole backend |
 | CloudWatch | Records operational logs |
 
@@ -118,6 +117,7 @@ npm run dev:web        # http://localhost:3001
 | `npm run bundle -w api` | Bundles every Lambda into `apps/api/dist/` (esbuild; the PDF Lambdas get Linux arm64 pdf.js and canvas) |
 | `npm run deploy -w api` | Bundles, then `sam deploy` (stack `touchstone-dev`, `ap-southeast-2`, real model calls; see `apps/api/samconfig.toml`) |
 | `npm run model:smoke -w api` | One real Bedrock marking call on a made-up question, to check model access |
+| `npm run read:check -w api` | Reads made-up handwriting pages with real Bedrock calls and compares the words and their positions with the truth |
 | `npm run env:generate` | Regenerates typed env variables from `apps/web/.env.schema` (varlock) |
 
 ### Environment variables
@@ -170,6 +170,7 @@ The pilot accepts synthetic examples only. Leave names, IDs and real scans out o
 
 - **Claude Code** (Claude Opus 5.5): planning, scaffolding, code and docs.
 - OpenAI Codex for the architecture review, classroom pilot, grading rules, tests and AWS deployment.
+- Claude Sonnet 4.6 on Amazon Bedrock, inside the app: page reading, rubric drafts, answer splitting and mark suggestions.
 - Amazon Textract for OCR in the pilot.
 - [DeBERTa-v3-base trained on MNLI, FEVER and ANLI](https://huggingface.co/MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli) (MIT), using the [Xenova ONNX conversion](https://huggingface.co/Xenova/DeBERTa-v3-base-mnli-fever-anli) for provisional marks on open responses.
 
@@ -181,7 +182,7 @@ The pilot accepts synthetic examples only. Leave names, IDs and real scans out o
 - [AWS Amplify JS](https://github.com/aws-amplify/amplify-js) (`aws-amplify`, `@aws-amplify/adapter-nextjs`, Apache-2.0) for Cognito sign-in in the web app; [server-only](https://www.npmjs.com/package/server-only) (MIT) to keep server code out of the browser.
 - [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT) and [Hugging Face Tokenizers](https://github.com/huggingface/tokenizers.js) (Apache-2.0) for model execution and text processing.
 - [Playwright](https://github.com/microsoft/playwright) (Apache-2.0) for local browser verification.
-- [pdf.js](https://github.com/mozilla/pdf.js) (Apache-2.0) to render PDF pages; [@napi-rs/canvas](https://github.com/Brooooooklyn/canvas) (MIT) to draw and encode page images.
+- [pdf.js](https://github.com/mozilla/pdf.js) (Apache-2.0) to render PDF pages; [@napi-rs/canvas](https://github.com/Brooooooklyn/canvas) (MIT) to draw and encode page images. The ruler printed for the page reader uses Liberation Sans (SIL Open Font License), which ships with pdf.js.
 - UI: [shadcn/ui](https://ui.shadcn.com) (MIT), [Base UI](https://base-ui.com) (MIT), [Lucide](https://lucide.dev) icons (ISC).
 - [VengeanceUI](https://github.com/Ashutoshx11/VengeanceUI) (MIT): `stagger-text`, `animated-number`, `faq-accordion` and `copy-button` (restyled), in `packages/ui/src/components`. They use [framer-motion](https://github.com/motiondivision/motion) (MIT).
 - Fonts from Google Fonts, all under the SIL Open Font License: [Gloock](https://fonts.google.com/specimen/Gloock), [Mukta](https://fonts.google.com/specimen/Mukta), [Kalam](https://fonts.google.com/specimen/Kalam), [Martian Mono](https://fonts.google.com/specimen/Martian+Mono).
