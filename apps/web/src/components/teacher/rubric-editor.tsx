@@ -87,7 +87,7 @@ export function RubricEditor({ rubric, examMaxMarks }: { rubric: Rubric; examMax
         await api("saveRubric", { params: { examId }, body: { choiceRule, questions } }); // lock exactly what's on screen
         const locked = await api("lockRubric", { params: { examId } });
         adopt(locked);
-        toast(`Rubric v${locked.version} locked`, { description: "Copies handed in from now on are marked against it." });
+        toast(`Rubric v${locked.version} locked`, { description: "Students can see the exam and hand in their copies now." });
       },
       "Couldn't lock the rubric",
     );

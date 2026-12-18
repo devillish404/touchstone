@@ -196,6 +196,11 @@ async function main() {
   check(r.status === 404 && r.body?.error?.code === "invalid_join_code", "a wrong code is refused", r.body);
   r = await call(s.token, "joinCourse", {}, { joinCode: course.joinCode });
   check(r.status === 200 && r.body.id === course.id, "joins with the code", r.body);
+  const unfinished = (await call(t.token, "createExam", {}, { courseId: course.id, title: "Quiz 2", kind: "quiz", maxMarks: 6 })).body;
+  r = await call(s.token, "listCourseExams", { courseId: course.id });
+  check(r.body?.items?.length === 1 && r.body.items[0].id === exam.id, "sees the exam with a locked rubric, not the unfinished one", r.body);
+  r = await call(s.token, "getExam", { examId: unfinished.id });
+  check(r.status === 404, "the unfinished exam can't be opened by its id either", r.body);
   r = await call(s.token, "listCopies", { examId: exam.id });
   check(r.status === 403, "a student can't see the class list", r.body);
   const copyPdf = await makeTestPdf([{ lines: ["Q2. V = IR so R = V/I = 12/3", "R = 4"] }]);

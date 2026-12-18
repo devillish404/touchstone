@@ -90,7 +90,7 @@ export function ExamForm({ courseId }: { courseId: string }) {
           {busy ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : null}
           Add exam
         </button>
-        <p className="text-sm text-muted-foreground">Next you upload the question paper, and the AI drafts a rubric from it.</p>
+        <p className="text-sm text-muted-foreground">Next you upload the question paper, and the AI drafts a rubric from it. Students see the exam once you lock the rubric.</p>
       </div>
     </form>
   );

@@ -90,12 +90,18 @@ describe("HTTP API", () => {
     // A student outside the course can't see the exam.
     assert.equal((await call(stranger, "GET", `/exams/${exam.id}`)).status, 403);
 
-    // Marking needs a locked rubric that adds up to the exam's marks.
-    const upload = await uploadAs(student, exam.id);
-    assert.equal(
-      ((await call(student, "POST", `/exams/${exam.id}/copies`, { pdfKey: upload.key })).body as { error: { code: string } }).error.code,
-      "rubric_not_locked",
-    );
+    // Until the rubric is locked, a student in the course doesn't see the exam anywhere; the instructor does.
+    const examsSeen = async (who: Caller) => {
+      const items = async (path: string) => ((await call(who, "GET", path)).body as { items: unknown[] }).items;
+      const [summary] = (await items("/courses")) as Array<{ exams: number }>;
+      return [(await items(`/courses/${course.id}/exams`)).length, (await items("/exams")).length, summary!.exams, (await call(who, "GET", `/exams/${exam.id}`)).status];
+    };
+    assert.deepEqual(await examsSeen(student), [0, 0, 0, 404]);
+    assert.deepEqual(await examsSeen(teacher), [1, 1, 1, 200]);
+    const tooEarly = { purpose: "copy", fileName: "a.pdf", contentType: "application/pdf", sizeBytes: 1000 };
+    assert.equal((await call(student, "POST", `/exams/${exam.id}/uploads`, tooEarly)).status, 404);
+
+    // Locking needs a rubric that adds up to the exam's marks.
     await call(teacher, "PUT", `/exams/${exam.id}/rubric`, { choiceRule: "first_attempted", questions: rubric.questions });
     const mismatch = await call(teacher, "PATCH", `/exams/${exam.id}`, { maxMarks: 10 }).then(() =>
       call(teacher, "POST", `/exams/${exam.id}/rubric/lock`),
@@ -105,6 +111,9 @@ describe("HTTP API", () => {
     assert.equal(((await call(teacher, "POST", `/exams/${exam.id}/rubric/lock`)).body as Rubric).status, "locked");
     assert.equal((await call(teacher, "PUT", `/exams/${exam.id}/rubric`, { choiceRule: "best", questions: rubric.questions })).status, 409);
 
+    assert.deepEqual(await examsSeen(student), [1, 1, 1, 200]);
+
+    const upload = await uploadAs(student, exam.id);
     const copy = await call(student, "POST", `/exams/${exam.id}/copies`, { pdfKey: upload.key });
     assert.equal(copy.status, 200);
     assert.deepEqual(started, [{ copyId: (copy.body as { id: string }).id, rubricVersion: 1 }]);
@@ -113,8 +122,9 @@ describe("HTTP API", () => {
     assert.deepEqual(again.body, copy.body);
     assert.equal(started.length, 1);
 
-    // Revising makes version 2 as a draft; version 1 stays locked.
+    // Revising makes version 2 as a draft; version 1 stays locked, so the exam stays visible.
     assert.equal(((await call(teacher, "POST", `/exams/${exam.id}/rubric/revise`)).body as Rubric).version, 2);
+    assert.deepEqual(await examsSeen(student), [1, 1, 1, 200]);
   });
 
   test("students see results only after release; a review recomputes the total", async () => {

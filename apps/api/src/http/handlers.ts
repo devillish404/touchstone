@@ -65,8 +65,21 @@ export function makeHandlers(deps: ApiDeps): Handlers {
       if (exam.ownerId !== caller.id) throw forbidden();
     } else if (!(await store.getEnrolment(exam.courseId, caller.id))) {
       throw forbidden("Join this exam's course first");
+    } else if (!(await isOpen(exam))) {
+      throw notFound("Exam"); // say nothing about an exam that's still being set up
     }
     return exam;
+  }
+
+  /** The instructor has finished setting the exam up: its rubric has been locked. It stays open while a later version is edited. */
+  const isOpen = async (exam: Exam) => exam.resultsReleased || (await store.getLatestLockedRubric(exam.id)) !== undefined;
+
+  /** A course's exams as this person may see them: students only get the ones that are open. */
+  async function examsIn(caller: Caller, courseId: string): Promise<Exam[]> {
+    const exams = await store.listExamsByCourse(courseId);
+    if (caller.role === "teacher") return exams;
+    const open = await Promise.all(exams.map(isOpen));
+    return exams.filter((_, i) => open[i]);
   }
 
   const ownExam = async (caller: Caller, examId: string) => examFor(caller, examId);
@@ -91,8 +104,8 @@ export function makeHandlers(deps: ApiDeps): Handlers {
     return visible;
   }
 
-  async function courseSummary(course: Course) {
-    const [exams, students] = await Promise.all([store.listExamsByCourse(course.id), store.listEnrolmentsByCourse(course.id)]);
+  async function courseSummary(caller: Caller, course: Course) {
+    const [exams, students] = await Promise.all([examsIn(caller, course.id), store.listEnrolmentsByCourse(course.id)]);
     return { course, exams: exams.length, students: students.length };
   }
 
@@ -180,7 +193,7 @@ export function makeHandlers(deps: ApiDeps): Handlers {
           : (await Promise.all((await store.listEnrolmentsByStudent(caller.id)).map((e) => store.getCourse(e.courseId)))).filter(
               (c): c is Course => c !== undefined,
             );
-      return { items: await Promise.all(courses.map(courseSummary)) };
+      return { items: await Promise.all(courses.map((c) => courseSummary(caller, c))) };
     },
 
     async getCourse({ caller, params }) {
@@ -199,7 +212,7 @@ export function makeHandlers(deps: ApiDeps): Handlers {
 
     async listCourseExams({ caller, params }) {
       const course = await courseFor(caller, params.courseId!);
-      return { items: (await store.listExamsByCourse(course.id)).map((e) => visibleExam(caller, e)) };
+      return { items: (await examsIn(caller, course.id)).map((e) => visibleExam(caller, e)) };
     },
 
     // ---------- Exams ----------
@@ -216,7 +229,7 @@ export function makeHandlers(deps: ApiDeps): Handlers {
         caller.role === "teacher"
           ? (await store.listCoursesByOwner(caller.id)).map((c) => c.id)
           : (await store.listEnrolmentsByStudent(caller.id)).map((e) => e.courseId);
-      return { items: (await Promise.all(courseIds.map((id) => store.listExamsByCourse(id)))).flat().map((e) => visibleExam(caller, e)) };
+      return { items: (await Promise.all(courseIds.map((id) => examsIn(caller, id)))).flat().map((e) => visibleExam(caller, e)) };
     },
 
     async getExam({ caller, params }) {

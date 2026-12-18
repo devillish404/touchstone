@@ -113,7 +113,7 @@ The code is `apps/api/src/marking/`.
 
 - A **course** is one college course offering for one term, e.g. "EEE101 Electrical Sciences, Semester 1, 2026-27, Section 2". It holds that course's quizzes and exams (mid-sem, end-sem). Every exam belongs to a course (`Exam.courseId`). Answer books are in English.
 - A **teacher** (instructor) sees only courses and exams they own, and every copy in them.
-- A **student** joins a **course** once with its 6-character join code, and then sees every exam in it. They can upload their own copy to each exam and see only that copy, and its result only after the teacher has **released** that exam's results (otherwise `results_not_released`).
+- A **student** joins a **course** once with its 6-character join code, and then sees each exam in it once the instructor has locked its rubric. Before that the exam is left out of lists and counts, and opening it is `not_found`. They can upload their own copy to each exam and see only that copy, and its result only after the teacher has **released** that exam's results (otherwise `results_not_released`).
 
 ## API
 

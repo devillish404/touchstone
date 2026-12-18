@@ -193,7 +193,7 @@ export const endpoints = {
 
   // Exams
   createExam: { method: "POST", path: "/exams", who: T, request: CreateExamRequest, response: Exam },
-  listExams: { method: "GET", path: "/exams", who: TS, request: null, response: list(Exam) }, // teacher: own; student: in joined courses
+  listExams: { method: "GET", path: "/exams", who: TS, request: null, response: list(Exam) }, // teacher: own; student: in joined courses, once the rubric is locked
   getExam: {
     method: "GET",
     path: "/exams/{examId}",
