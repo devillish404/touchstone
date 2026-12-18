@@ -48,19 +48,47 @@ export async function bundleOne(name: string, src: string, exported: string, out
     sourcemap: true,
     minify: false,
     metafile: true,
-    external: needsNative(src) ? NATIVE.flatMap((p) => [p, `${p}/*`]) : [],
+    external: ["onnxruntime-node", ...(needsNative(src) ? NATIVE.flatMap((p) => [p, `${p}/*`]) : [])],
     // Some dependencies are CommonJS and call require(); give the ES module bundle one.
     banner: { js: 'import { createRequire as __cr } from "node:module"; const require = __cr(import.meta.url);' },
     logLevel: "warning",
   });
   cpSync(fixtures, join(out, "fixtures", "demo"), { recursive: true });
 
+  if (name === "mark") {
+    const runtime = resolve(require.resolve("onnxruntime-node"), "../..");
+    const common = resolve(require.resolve("onnxruntime-common", { paths: [runtime] }), "../../..");
+    for (const [pkg, dir] of [
+      ["onnxruntime-node", runtime],
+      ["onnxruntime-common", common],
+    ] as const) {
+      for (const file of ["package.json", "dist", ...(pkg === "onnxruntime-node" ? ["bin/napi-v6/linux/" + cpu] : [])]) {
+        cpSync(join(dir, file), join(out, "node_modules", pkg, file), { recursive: true });
+      }
+    }
+  }
+
   if (needsNative(src)) {
-    const pkg = { name: `touchstone-${name}`, private: true, type: "module", dependencies: Object.fromEntries(NATIVE.map((p) => [p, versionOf(p)])) };
+    const pkg = {
+      name: `touchstone-${name}`,
+      private: true,
+      type: "module",
+      dependencies: Object.fromEntries(NATIVE.map((p) => [p, versionOf(p)])),
+    };
     writeFileSync(join(out, "package.json"), JSON.stringify(pkg, null, 2));
     execFileSync(
       process.platform === "win32" ? "npm.cmd" : "npm",
-      ["install", "--omit=dev", "--no-package-lock", "--no-audit", "--no-fund", "--workspaces=false", "--os=linux", `--cpu=${cpu}`, "--libc=glibc"],
+      [
+        "install",
+        "--omit=dev",
+        "--no-package-lock",
+        "--no-audit",
+        "--no-fund",
+        "--workspaces=false",
+        "--os=linux",
+        `--cpu=${cpu}`,
+        "--libc=glibc",
+      ],
       { cwd: out, stdio: "inherit", shell: process.platform === "win32" },
     );
   }

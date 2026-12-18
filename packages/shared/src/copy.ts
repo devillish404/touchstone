@@ -72,6 +72,7 @@ export const Answer = z.object({
   /** Position in the script: 0 = answered first. Decides "first_attempted" for OR choices. */
   order: z.int().min(0).optional(),
   text: z.string().max(20000), // "" when not attempted
+  labelled: z.boolean().optional(), // positions from explicit, unambiguous question labels
   wordIds: z.array(Id), // links the text back to positions on the scan
 });
 export type Answer = z.infer<typeof Answer>;

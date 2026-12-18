@@ -47,6 +47,8 @@ export const Question = z
     number: z.string().min(1).max(20), // as printed: "12", "12(b)", "4.ii"
     section: z.string().max(20).optional(), // "Part A", "B"… if the paper has parts
     kind: QuestionKind,
+    /** Explicit instructor key. No inferred synonyms or model-generated keys. */
+    exactAnswers: z.array(z.string().trim().min(1).max(100)).min(1).max(20).optional(),
     text: z.string().min(1).max(5000),
     topic: z.string().min(1).max(200), // used for weak topics and the heatmap
     maxMarks: Marks.positive(),
@@ -55,6 +57,9 @@ export const Question = z
     steps: z.array(Step).min(1).max(50),
   })
   .superRefine((q, ctx) => {
+    if (q.exactAnswers && (q.steps.length !== 1 || q.steps[0]?.partialAllowed || !["mcq", "short", "numerical"].includes(q.kind))) {
+      ctx.addIssue({ code: "custom", path: ["exactAnswers"], message: "Exact grading needs one all-or-nothing objective step" });
+    }
     const sum = q.steps.reduce((acc, s) => acc + s.marks, 0);
     if (sum !== q.maxMarks) {
       ctx.addIssue({
@@ -99,9 +104,13 @@ export const Rubric = z
       }
     }
 
+    const numbers = new Set<string>();
     const questionIds = new Set<string>();
     const stepIds = new Set<string>();
     r.questions.forEach((q, qi) => {
+      if (numbers.has(q.number.trim()))
+        ctx.addIssue({ code: "custom", path: ["questions", qi, "number"], message: "Duplicate question number" });
+      numbers.add(q.number.trim());
       if (questionIds.has(q.id)) {
         ctx.addIssue({ code: "custom", path: ["questions", qi, "id"], message: `Duplicate question id ${q.id}` });
       }

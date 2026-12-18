@@ -12,8 +12,13 @@ Parameters:
   ModelMode:
     Type: String
     Default: bedrock
-    AllowedValues: [fixture, bedrock]
+    AllowedValues: [fixture, bedrock, live]
     Description: fixture replays recorded model replies (no Bedrock cost); bedrock calls the models.
+  Judgment:
+    Type: String
+    AllowedValues: [review, bedrock, nli]
+    Default: review
+    Description: Select review, local English natural language inference (nli), or Bedrock.
   ModelId:
     Type: String
     Default: au.anthropic.claude-sonnet-4-6
@@ -40,6 +45,7 @@ Globals:
         BUCKET_NAME: !Ref Bucket
         MODEL_MODE: !Ref ModelMode
         MODEL_ID: !Ref ModelId
+        JUDGMENT: !Ref Judgment
         NODE_OPTIONS: --enable-source-maps
 
 Resources:
@@ -170,7 +176,7 @@ Resources:
       UserPoolId: !Ref UserPool
       ClientName: !Sub touchstone-web-${Stage}
       GenerateSecret: false
-      ExplicitAuthFlows: [ALLOW_USER_SRP_AUTH, ALLOW_REFRESH_TOKEN_AUTH]
+      ExplicitAuthFlows: [ALLOW_USER_SRP_AUTH, ALLOW_USER_PASSWORD_AUTH, ALLOW_REFRESH_TOKEN_AUTH]
       PreventUserExistenceErrors: ENABLED
       AccessTokenValidity: 1
       IdTokenValidity: 1
@@ -246,6 +252,10 @@ Resources:
       # A long paper is a long reply (up to 16k tokens), possibly twice after a retry.
       Timeout: 900
       Policies:
+        - Statement:
+            - Effect: Allow
+              Action: textract:DetectDocumentText
+              Resource: "*"
         - DynamoDBCrudPolicy: { TableName: !Ref Table }
         - S3ReadPolicy: { BucketName: !Ref Bucket }
         - Statement:
@@ -304,6 +314,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: dist/mark
+      MemorySize: 2048
       # Marking + feedback, each possibly retried once; page images make the first call slower.
       Timeout: 600
       Policies:

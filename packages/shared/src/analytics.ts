@@ -21,6 +21,7 @@ export const Heatmap = z.object({
   examId: Id,
   rubricVersion: z.int().min(1),
   copies: z.int().min(0),
+  mean: z.number().nonnegative().optional(),
   cells: z.array(HeatmapCell),
   weakTopics: z.array(z.object({ topic: z.string(), lostMarks: Marks, maxMarks: Marks })), // most lost first
   mistakes: z.array(z.object({ mistake: Mistake, steps: z.int().min(0), lostMarks: Marks })), // why marks were lost

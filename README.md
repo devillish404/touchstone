@@ -1,16 +1,12 @@
 # Touchstone
 
-> Every answer, tested against the touchstone.
+Touchstone helps instructors mark exam papers against a scheme they approve. Students see the criteria, marks and feedback for their own papers after release.
 
-For centuries, goldsmiths tested gold by rubbing it on a touchstone. Touchstone does the same for answer sheets. It evaluates handwritten college answer books step by step against the instructor's own locked rubric, and shows the line that earned each mark. It asks the instructor only about the marks it's unsure of, then shows each student exactly where they lost marks before the next semester starts.
-
-Built for **Winter Hacks** (WeMakeDevs x AWS Builder Center), 17–20 Dec 2026.
-
----
+Built for Winter Hacks (WeMakeDevs x AWS Builder Center), 17–20 Dec 2026.
 
 ## Status
 
-| Part | State |
+| Part | What works |
 | --- | --- |
 | Plan, rules checklist, architecture | ✅ Done ([docs/](docs/)) |
 | Web app scaffold (Next.js + Turborepo + shadcn/ui) | ✅ Builds and type-checks |
@@ -29,38 +25,25 @@ Built for **Winter Hacks** (WeMakeDevs x AWS Builder Center), 17–20 Dec 2026.
 | Screens: rubric editor, review, student report, class heatmap | ✅ Built, on fixture and live data |
 | Deployed link (Amplify Hosting) | ⏳ Planned |
 
-This table is updated as things start working. The architecture diagram below is the target design.
+### Classroom pilot (a separate stack, `touchstone-pilot`, also in Sydney)
 
----
-
-## Why this winter
-
-In Indian colleges, winter is end-semester season. End-sems run through late November and December, and instructors and TAs evaluate stacks of answer books over the winter break, with grades due before the next semester starts in January. Students usually get back a bare number, with no idea which step cost them marks. Touchstone evaluates those answer books against the instructor's own marking scheme, shows where every mark went, and points each student to their weak topics before the next semester.
-
-**Who it's for:** college instructors and TAs evaluating quizzes, mid-sems and end-sems, and the students who get those answer books back.
-
-## What it does (target)
-
-1. **Courses and exams.** The instructor makes a course for each course offering and section (e.g. EEE101 Electrical Sciences, Semester 1, Section 2) and shares its join code; students join once. Each quiz, mid-sem or end-sem lives inside its course.
-2. **Rubric from the question paper.** The instructor uploads the question paper (and the marking scheme, if there is one). AI drafts a step-by-step rubric and suggests extra points that would earn marks. The instructor edits it and **locks** it.
-3. **Marks a whole section.** The instructor uploads scanned answer books (or students upload their own). Touchstone reads the handwriting (English), splits it by question, and marks every rubric step.
-4. **No evidence, no mark.** Each step gets full, partial or no marks, a **quote from the student's answer**, a confidence level and a mistake tag (omitted, wrong concept, calculation slip, incomplete, missing unit).
-5. **Asks only when unsure.** Low-confidence marks are flagged. The instructor reviews only those, with the scan beside the marks, and approves or overrides them.
-6. **Where marks were lost.** Each student gets a report showing the step, the reason and the evidence. The instructor gets a heatmap of which steps the whole section missed, plus weak topics for the next semester.
-
-## How it decides
-
-**The model reads and suggests; the locked rubric and our code decide.**
-
-| Done by AI (Amazon Bedrock) | Done by plain code |
+| Part | What works |
 | --- | --- |
-| Reading handwriting | Checking that every quote really appears in the answer |
-| Drafting a rubric from the question paper | Keeping marks within the rubric's limits |
-| Proposing a mark, a quote and a confidence level per step | Adding up totals |
-| Wording feedback | Flagging low-confidence marks for the instructor |
-| | Heatmap, weak topics, rankings |
+| [Demo](https://bvbo1w6z25.execute-api.ap-southeast-2.amazonaws.com/sign-in) | Instructors and students can explore synthetic coursework without AWS credentials. |
+| [Classroom](https://bvbo1w6z25.execute-api.ap-southeast-2.amazonaws.com/live) | Cognito sign-in, courses, enrolment by code, exams, uploads, review and release run in Sydney. Operators create synthetic logins with the [pilot instructions](docs/classroom-pilot.md). |
+| Rubrics | Textract reads a numbered English paper and solution. Code extracts matching questions and explicit mark allocations. Instructors edit, lock and version the scheme. |
+| Marking | The pilot checks legible objective answers against explicit keys. For short English explanations, DeBERTa suggests marks against each criterion. Instructors confirm them and resolve uncertain readings. Code verifies automatic evidence, limits marks and computes totals. |
+| Reports | Instructors see the mean, lost marks per topic and percentages by criterion. Students see their own released scores, missed criteria and feedback. |
+| Generative models | The Bedrock gateway has fixture tests. The pilot project refused live model access. The deployed model runs inside the Sydney marking Lambda. |
+| Validation | Live tests used typed synthetic PDFs. Handwriting accuracy, Indian-language performance and institutional isolation remain unverified. |
 
----
+## How the pilot works
+
+One instructor owns a course section. A student joins once and can submit a paper for each open exam. The instructor locks a marking scheme before submissions open. Locked versions are immutable. Changing a scheme creates a new version. Instructors must regrade existing scripts under that version before release.
+
+The service stores word positions from optical character recognition (OCR). Clear labels such as Q1 identify the words belonging to each question. Regrading can reuse the transcript. The pilot uses the approved criteria for the specific exam and question. It does not train a model on submissions.
+
+The [pilot guide](docs/classroom-pilot.md) describes the supported inputs, usage limits, deployment and validation plan. The diagram below shows the target architecture. The pilot currently serves Next.js on EC2 and runs the backend with AWS SAM.
 
 ## Architecture
 
@@ -75,16 +58,16 @@ To redraw after changes: `node scripts/architecture.cjs docs/architecture.svg`, 
 | Monorepo | Turborepo, npm workspaces (scaffolded with Better-T-Stack) |
 | Web app | Next.js 16 (App Router), React 19, TypeScript |
 | UI | Tailwind CSS 4, shadcn/ui on Base UI (`packages/ui`), VengeanceUI components, framer-motion; planned: OpenUI for the instructor chat |
-| Hosting | **AWS Amplify Hosting** |
+| Hosting | Amazon EC2 behind an API Gateway private integration |
 | Login | **Amazon Cognito** |
 | API | **Amazon API Gateway** + **AWS Lambda** (Node.js 22, TypeScript) |
 | Infrastructure as code | **AWS SAM** |
 | Marking pipeline | **AWS Step Functions** (every copy, and every question, in parallel) |
 | Storage | **Amazon S3** (scans, private) + **Amazon DynamoDB** |
-| AI | **Amazon Bedrock** (vision models, chosen by our own handwriting benchmark) + **Amazon Textract** (word positions for highlighting evidence) |
+| AI | Amazon Textract for text recognition and DeBERTa for comparing answer text with rubric criteria. Bedrock inference is disabled in the pilot. |
 | PDF / images | pdf.js (renders pages), @napi-rs/canvas (WebP images) |
 | Contract | Zod schemas shared by the web app and the Lambdas |
-| Monitoring | Amazon CloudWatch, AWS Budgets |
+| Monitoring | Amazon CloudWatch and application request counters |
 
 **Rule:** Next.js only displays pages and calls our API. All business logic lives in the Lambdas behind API Gateway.
 
@@ -92,16 +75,16 @@ To redraw after changes: `node scripts/architecture.cjs docs/architecture.svg`, 
 
 | AWS service | What it does in Touchstone |
 | --- | --- |
-| Amplify Hosting | Serves the web app at the public link |
+| EC2 and API Gateway | Serve the web app over HTTPS |
 | Cognito | Instructor and student sign-in |
 | API Gateway + Lambda | The app's API and all marking logic |
 | Step Functions | Runs the per-copy pipeline: prepare → read → split → mark → verify → save |
 | S3 | Question papers and scanned copies (private, short-lived upload links) |
 | DynamoDB | Courses, exams, locked rubrics, marks, instructor overrides |
-| Bedrock | Reads handwriting, drafts rubrics, proposes step marks |
+| Bedrock | Optional model gateway for rubric proposals and open responses when authorised |
 | Textract | Finds where words sit on the page, so evidence can be highlighted |
 | SAM CLI | Builds and deploys the whole backend |
-| CloudWatch + Budgets | Logs and spending alerts |
+| CloudWatch | Records operational logs |
 
 ---
 
@@ -111,7 +94,7 @@ To redraw after changes: `node scripts/architecture.cjs docs/architecture.svg`, 
 
 - **Node.js 22+** and **npm 11+**
 - **Git**
-- For the backend: **AWS CLI v2**, **AWS SAM CLI** (no Docker needed), and an AWS account signed in with `aws login`, region `ap-southeast-2` (Sydney: the only region this AWS account allows on its plan), with Bedrock model access for live marking
+- For the backend: **AWS CLI v2**, **AWS SAM CLI** (no Docker needed), and an AWS account signed in with `aws login`, region `ap-southeast-2` (Sydney: the only region this AWS account allows on its plan), with Bedrock access only for optional generative tasks
 
 ### Run the web app
 
@@ -148,7 +131,7 @@ The variables are declared in `apps/web/.env.schema` (committed, with no values)
 touchstone/
 ├── apps/
 │   ├── web/              Next.js app
-│   └── api/              backend code (PDF → pages so far; SAM Lambdas planned)
+│   └── api/              SAM template, Lambda handlers and grading pipeline
 ├── packages/
 │   ├── shared/           the contract: Zod schemas used by web and api
 │   ├── ui/               shared shadcn/ui components and styles
@@ -164,8 +147,6 @@ touchstone/
 └── .claude/skills/       the same skills for Claude Code
 ```
 
-Planned: the SAM template and Lambda handlers in `apps/api`.
-
 ---
 
 ## Team workflow
@@ -178,12 +159,7 @@ Planned: the SAM template and Lambda handlers in `apps/api`.
 
 ## Privacy
 
-These are real students' answer books.
-
-- No names, roll numbers or real scans are ever committed, shown in the video or put anywhere public.
-- Scans start after the cover page, so no name, roll number or student ID is ever uploaded. Student accounts in the demo are mock data.
-- Real copies live only in a private S3 bucket. The repo holds only synthetic sample copies.
-- Amazon Bedrock doesn't use prompts or outputs to train models.
+The pilot accepts synthetic examples only. Leave names, IDs and real scans out of uploads, repository files and recordings. The app does not automatically remove identifying information. Keep AWS credentials and environment files out of version control.
 
 ## Hackathon
 
@@ -195,14 +171,18 @@ These are real students' answer books.
 ## AI tools used
 
 - **Claude Code** (Claude Opus 5.5): planning, scaffolding, code and docs.
-- *Teammates: add the tools you use here before submission.*
+- OpenAI Codex for the architecture review, classroom pilot, grading rules, tests and AWS deployment.
+- Amazon Textract for OCR in the pilot.
+- [DeBERTa-v3-base trained on MNLI, FEVER and ANLI](https://huggingface.co/MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli) (MIT), using the [Xenova ONNX conversion](https://huggingface.co/Xenova/DeBERTa-v3-base-mnli-fever-anli) for provisional marks on open responses.
 
 ## Credits
 
 - Scaffolded with [Better-T-Stack](https://github.com/AmanVarshney01/create-better-t-stack) (MIT).
 - [Zod](https://zod.dev) (MIT) for the shared schemas; [tsx](https://github.com/privatenumber/tsx) (MIT) to run TypeScript scripts.
-- [AWS SDK for JavaScript v3](https://github.com/aws/aws-sdk-js-v3) (Apache-2.0) to call Bedrock.
+- [AWS SDK for JavaScript v3](https://github.com/aws/aws-sdk-js-v3) (Apache-2.0) for the deployed services and the Bedrock gateway.
 - [AWS Amplify JS](https://github.com/aws-amplify/amplify-js) (`aws-amplify`, `@aws-amplify/adapter-nextjs`, Apache-2.0) for Cognito sign-in in the web app; [server-only](https://www.npmjs.com/package/server-only) (MIT) to keep server code out of the browser.
+- [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT) and [Hugging Face Tokenizers](https://github.com/huggingface/tokenizers.js) (Apache-2.0) for model execution and text processing.
+- [Playwright](https://github.com/microsoft/playwright) (Apache-2.0) for local browser verification.
 - [pdf.js](https://github.com/mozilla/pdf.js) (Apache-2.0) to render PDF pages; [@napi-rs/canvas](https://github.com/Brooooooklyn/canvas) (MIT) to draw and encode page images.
 - UI: [shadcn/ui](https://ui.shadcn.com) (MIT), [Base UI](https://base-ui.com) (MIT), [Lucide](https://lucide.dev) icons (ISC).
 - [VengeanceUI](https://github.com/Ashutoshx11/VengeanceUI) (MIT): `stagger-text`, `animated-number`, `faq-accordion` and `copy-button` (restyled), in `packages/ui/src/components`. They use [framer-motion](https://github.com/motiondivision/motion) (MIT).

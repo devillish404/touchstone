@@ -1,3 +1,5 @@
+import { draftFromLines } from "./structured-draft";
+import type { Reader } from "./reader";
 import { ModelRubricDraft, Rubric, type Question } from "@touchstone/shared";
 import type { Files } from "../data/files";
 import type { Store } from "../data/store";
@@ -55,7 +57,7 @@ export function draftProblems(draft: ModelRubricDraft): string[] {
 }
 
 export async function draftRubric(
-  deps: { store: Store; files: Files; gateway: ModelGateway; now: () => Date },
+  deps: { store: Store; files: Files; gateway: ModelGateway; reader?: Reader; now: () => Date },
   input: { examId: string; version: number },
   renderPages: (pdf: Uint8Array) => AsyncGenerator<RenderedPage>,
 ): Promise<Rubric> {
@@ -65,8 +67,26 @@ export async function draftRubric(
   if (!exam?.questionPaperKey) throw new Error("The exam has no question paper");
 
   try {
+    const reader = deps.reader;
+    if (reader?.source === "textract" && ["review", "nli"].includes(process.env.JUDGMENT ?? "")) {
+      const lines = async (key: string) => {
+        const pages = [];
+        for await (const page of renderPages(await deps.files.get(key))) {
+          if (!page.jpeg) throw new Error("No readable page");
+          pages.push(await reader.readPage({ index: page.index, jpeg: page.jpeg }));
+        }
+        return pages.flat();
+      };
+      const questions = draftFromLines(await lines(exam.questionPaperKey), exam.markingSchemeKey ? await lines(exam.markingSchemeKey) : []);
+      const draft = Rubric.parse({ ...current, status: "draft", questions });
+      await deps.store.putRubric(draft);
+      return draft;
+    }
     const content: ContentPart[] = [];
-    for (const [label, key] of [["QUESTION PAPER", exam.questionPaperKey], ["MARKING SCHEME", exam.markingSchemeKey]] as const) {
+    for (const [label, key] of [
+      ["QUESTION PAPER", exam.questionPaperKey],
+      ["MARKING SCHEME", exam.markingSchemeKey],
+    ] as const) {
       if (!key) continue;
       content.push({ type: "text", text: label });
       for await (const page of renderPages(await deps.files.get(key))) content.push({ type: "image", format: "webp", bytes: page.bytes });
@@ -84,7 +104,7 @@ export async function draftRubric(
         if (problems.length > 0) throw new Error(problems.join("; "));
       },
       fixtureKey: exam.id,
-      maxTokens: 16000,
+      maxTokens: 4096,
     });
     const draft = Rubric.parse({ ...current, status: "draft", questions: questionsFromDraft(reply.data) });
     await deps.store.putRubric(draft);

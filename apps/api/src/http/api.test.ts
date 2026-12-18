@@ -37,7 +37,14 @@ function setup(options: { pipelineDown?: boolean } = {}) {
     route(handlers, { method, path, caller, body: body === undefined ? null : JSON.stringify(body) });
   /** Asks for an upload link and "uploads" a small PDF to it, as the browser would. */
   const upload = async (caller: Caller, examId: string) => {
-    const link = (await call(caller, "POST", `/exams/${examId}/uploads`, { purpose: "copy", fileName: "a.pdf", contentType: "application/pdf", sizeBytes: 1000 })).body as { key: string };
+    const link = (
+      await call(caller, "POST", `/exams/${examId}/uploads`, {
+        purpose: "copy",
+        fileName: "a.pdf",
+        contentType: "application/pdf",
+        sizeBytes: 1000,
+      })
+    ).body as { key: string };
     await files.put(link.key, new Uint8Array(1000), "application/pdf");
     return link;
   };
@@ -48,7 +55,9 @@ async function courseAndExam(call: ReturnType<typeof setup>["call"]) {
   const course = (
     await call(teacher, "POST", "/courses", { code: "EEE101", title: "Electrical Sciences", term: "semester_1", academicYear: "2026-27" })
   ).body as { id: string; joinCode: string };
-  const exam = (await call(teacher, "POST", "/exams", { courseId: course.id, title: "Quiz 1", kind: "quiz", maxMarks: 6 })).body as { id: string };
+  const exam = (await call(teacher, "POST", "/exams", { courseId: course.id, title: "Quiz 1", kind: "quiz", maxMarks: 6 })).body as {
+    id: string;
+  };
   return { course, exam };
 }
 
@@ -86,9 +95,14 @@ describe("HTTP API", () => {
 
     // Marking needs a locked rubric that adds up to the exam's marks.
     const upload = await uploadAs(student, exam.id);
-    assert.equal(((await call(student, "POST", `/exams/${exam.id}/copies`, { pdfKey: upload.key })).body as { error: { code: string } }).error.code, "rubric_not_locked");
+    assert.equal(
+      ((await call(student, "POST", `/exams/${exam.id}/copies`, { pdfKey: upload.key })).body as { error: { code: string } }).error.code,
+      "rubric_not_locked",
+    );
     await call(teacher, "PUT", `/exams/${exam.id}/rubric`, { choiceRule: "first_attempted", questions: rubric.questions });
-    const mismatch = await call(teacher, "PATCH", `/exams/${exam.id}`, { maxMarks: 10 }).then(() => call(teacher, "POST", `/exams/${exam.id}/rubric/lock`));
+    const mismatch = await call(teacher, "PATCH", `/exams/${exam.id}`, { maxMarks: 10 }).then(() =>
+      call(teacher, "POST", `/exams/${exam.id}/rubric/lock`),
+    );
     assert.equal((mismatch.body as { error: { code: string } }).error.code, "rubric_total_mismatch");
     await call(teacher, "PATCH", `/exams/${exam.id}`, { maxMarks: 6 });
     assert.equal(((await call(teacher, "POST", `/exams/${exam.id}/rubric/lock`)).body as Rubric).status, "locked");
@@ -98,6 +112,9 @@ describe("HTTP API", () => {
     assert.equal(copy.status, 200);
     assert.deepEqual(started, [{ copyId: (copy.body as { id: string }).id, rubricVersion: 1 }]);
     assert.equal((copy.body as { label: string }).label, "Copy 01");
+    const again = await call(student, "POST", "/exams/" + exam.id + "/copies", { pdfKey: upload.key });
+    assert.deepEqual(again.body, copy.body);
+    assert.equal(started.length, 1);
 
     // Revising makes version 2 as a draft; version 1 stays locked.
     assert.equal(((await call(teacher, "POST", `/exams/${exam.id}/rubric/revise`)).body as Rubric).version, 2);
@@ -112,11 +129,17 @@ describe("HTTP API", () => {
     const copyId = ((await call(student, "POST", `/exams/${exam.id}/copies`, { pdfKey: upload.key })).body as { id: string }).id;
 
     // Pretend the pipeline ran: the demo's answers and result, on this copy.
-    await store.putAnswers(copyId, answers.map((a) => ({ ...a, copyId })));
+    await store.putAnswers(
+      copyId,
+      answers.map((a) => ({ ...a, copyId })),
+    );
     await store.putResult({ ...result, copyId, examId: exam.id });
+    await store.updateCopy(copyId, (c) => ({ ...c, status: "needs_review" }));
 
     const hidden = (await call(student, "GET", `/copies/${copyId}`)).body as { result?: unknown };
     assert.equal(hidden.result, undefined);
+    assert.ok(!("analysis" in hidden));
+    assert.equal((await call(teacher, "POST", "/exams/" + exam.id + "/release")).status, 400);
     assert.equal(((await call(student, "GET", "/me/copies")).body as { items: Array<{ total?: number }> }).items[0]!.total, undefined);
 
     const reviewed = await call(teacher, "PUT", `/copies/${copyId}/steps/q3a-s1/review`, { action: "override", marks: 1 });
@@ -128,6 +151,11 @@ describe("HTTP API", () => {
     await call(teacher, "POST", `/exams/${exam.id}/release`);
     const shown = (await call(student, "GET", `/copies/${copyId}`)).body as { result?: Result };
     assert.equal(shown.result?.total, 5.5);
+    const { analysis } = shown as import("@touchstone/shared").CopyDetail;
+    assert.equal(analysis?.questions[0]?.topic, rubric.questions[0]?.topic);
+    assert.ok(analysis?.questions[0]?.steps[0]?.description);
+    assert.ok(!JSON.stringify(analysis).includes("acceptable"));
+    assert.equal((await call(teacher, "POST", "/exams/" + exam.id + "/rubric/revise")).status, 400);
     assert.equal((await call(stranger, "GET", `/copies/${copyId}`)).status, 403);
   });
 });
@@ -138,7 +166,14 @@ describe("nothing gets stuck", () => {
     const { course, exam } = await courseAndExam(call);
     await call(student, "POST", "/courses/join", { joinCode: course.joinCode });
     await store.putRubric({ ...rubric, examId: exam.id });
-    const link = (await call(student, "POST", `/exams/${exam.id}/uploads`, { purpose: "copy", fileName: "a.pdf", contentType: "application/pdf", sizeBytes: 1000 })).body as { key: string };
+    const link = (
+      await call(student, "POST", `/exams/${exam.id}/uploads`, {
+        purpose: "copy",
+        fileName: "a.pdf",
+        contentType: "application/pdf",
+        sizeBytes: 1000,
+      })
+    ).body as { key: string };
     const res = await call(student, "POST", `/exams/${exam.id}/copies`, { pdfKey: link.key });
     assert.equal((res.body as { error: { code: string } }).error.code, "validation_failed");
   });
@@ -217,4 +252,38 @@ describe("choosing a role (POST /me/role)", () => {
     assert.equal(res.status, 409);
     assert.deepEqual(await roles.get("n1"), ["student"], "ours is undone; the other request's own check undoes the rest");
   });
+});
+
+test("three instructors see only their own class of forty students", async () => {
+  const { call, store, upload } = setup();
+  for (let i = 0; i < 3; i++) {
+    const owner = { ...teacher, id: "prof" + i };
+    const c = (await call(owner, "POST", "/courses", { code: "SCI10" + i, title: "Circuits", term: "semester_1", academicYear: "2026-27" }))
+      .body as { id: string; joinCode: string };
+    const exam = (await call(owner, "POST", "/exams", { courseId: c.id, title: "Quiz", kind: "quiz", maxMarks: 6 })).body as { id: string };
+    const base = "/exams/" + exam.id;
+    await store.putRubric({ ...rubric, examId: exam.id });
+    const students = Array.from({ length: 40 }, (_, j) => ({ ...student, id: "student" + i + "-" + j }));
+    await Promise.all(
+      students.map(async (s, j) => {
+        assert.equal((await call(s, "POST", "/courses/join", { joinCode: c.joinCode })).status, 200);
+        const pdfKey = (await upload(s, exam.id)).key;
+        const copy = (await call(s, "POST", base + "/copies", { pdfKey })).body as { id: string };
+        await store.putResult({ ...result, examId: exam.id, copyId: copy.id, flaggedCount: j === 0 ? 1 : 0 });
+        await store.updateCopy(copy.id, (c) => ({ ...c, status: j === 0 ? "needs_review" : "marked" }));
+      }),
+    );
+    assert.equal(new Set((await store.listCopiesByExam(exam.id)).map((c) => c.label)).size, 40);
+    const list = (await call(owner, "GET", "/courses")).body as { items: { students: number }[] };
+    assert.deepEqual(
+      list.items.map((c) => c.students),
+      [40],
+    );
+    const report = (await call(owner, "GET", base + "/heatmap")).body as { copies: number; mean: number };
+    assert.equal(report.copies, 39);
+    assert.equal(report.mean, result.total);
+    assert.equal((await call({ ...owner, id: "prof" + ((i + 1) % 3) }, "GET", base + "/heatmap")).status, 403);
+    assert.equal((await call(students[1]!, "GET", base + "/copies")).status, 403);
+    assert.equal((await call(owner, "POST", base + "/release")).status, 400);
+  }
 });

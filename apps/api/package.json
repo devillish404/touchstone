@@ -8,6 +8,9 @@
     "check-types": "tsc --noEmit",
     "test": "tsx --test \"src/**/*.test.ts\"",
     "pdf:pages": "tsx scripts/pdf-pages.ts",
+    "model:stage": "tsx scripts/stage-model.ts",
+    "model:evaluate": "tsx scripts/eval-open.ts",
+    "pilot:user": "tsx scripts/pilot-user.ts",
     "model:smoke": "tsx scripts/model-smoke.ts",
     "bundle": "tsx scripts/bundle.ts",
     "deploy": "npm run bundle && sam deploy",
@@ -24,8 +27,10 @@
     "@aws-sdk/client-textract": "^3.1192.0",
     "@aws-sdk/lib-dynamodb": "^3.1192.0",
     "@aws-sdk/s3-request-presigner": "^3.1192.0",
+    "@huggingface/tokenizers": "0.2.0",
     "@napi-rs/canvas": "^1.2.1",
     "@touchstone/shared": "*",
+    "onnxruntime-node": "1.23.2",
     "pdfjs-dist": "^6.5.438"
   },
   "devDependencies": {

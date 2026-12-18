@@ -87,7 +87,6 @@ export const UpdateExamRequest = Exam.pick({
 }).partial();
 export type UpdateExamRequest = z.infer<typeof UpdateExamRequest>;
 
-
 export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 
 export const UploadPurpose = z.enum(["question_paper", "marking_scheme", "copy"]);
@@ -118,6 +117,8 @@ export type SaveRubricRequest = z.infer<typeof SaveRubricRequest>;
 
 export const CreateCopyRequest = z.object({
   pdfKey: S3Key,
+  /** Instructor-only pilot script without a student account. */
+  anonymous: z.literal(true).optional(),
   /** Only when a teacher uploads for a student. A student uploading their own copy leaves it out. */
   studentId: Id.optional(),
 });
@@ -128,6 +129,7 @@ export const CopySummary = z.object({
   copy: Copy,
   total: z.number().optional(),
   maxTotal: z.number().optional(),
+  rubricVersion: z.int().positive().optional(),
   flaggedCount: z.int().min(0).optional(),
 });
 export type CopySummary = z.infer<typeof CopySummary>;
@@ -139,6 +141,20 @@ export const CopyDetail = z.object({
   pageUrls: z.array(z.object({ index: z.int().min(0), url: z.url(), expiresAt: Timestamp })),
   answers: z.array(Answer),
   transcript: Transcript.optional(),
+  analysis: z
+    .object({
+      questions: z.array(
+        z.object({
+          id: Id,
+          number: Question.shape.number,
+          topic: Question.shape.topic,
+          text: Question.shape.text,
+          steps: z.array(z.object({ id: Id, description: z.string(), marks: z.number() })),
+        }),
+      ),
+      topics: Heatmap.shape.weakTopics,
+    })
+    .optional(),
   result: Result.optional(), // missing until marked (and, for students, until released)
 });
 export type CopyDetail = z.infer<typeof CopyDetail>;
@@ -178,7 +194,13 @@ export const endpoints = {
   // Exams
   createExam: { method: "POST", path: "/exams", who: T, request: CreateExamRequest, response: Exam },
   listExams: { method: "GET", path: "/exams", who: TS, request: null, response: list(Exam) }, // teacher: own; student: in joined courses
-  getExam: { method: "GET", path: "/exams/{examId}", who: TS, request: null, response: Exam },
+  getExam: {
+    method: "GET",
+    path: "/exams/{examId}",
+    who: TS,
+    request: null,
+    response: Exam.extend({ acceptingSubmissions: z.boolean().optional() }),
+  },
   updateExam: { method: "PATCH", path: "/exams/{examId}", who: T, request: UpdateExamRequest, response: Exam },
   releaseResults: { method: "POST", path: "/exams/{examId}/release", who: T, request: null, response: Exam },
 

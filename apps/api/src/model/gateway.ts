@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { GeneratedBy } from "@touchstone/shared";
+import type { GeneratedBy, Question, Word } from "@touchstone/shared";
 
 /**
  * The model gateway: the ONLY way the API talks to an AI model (AGENTS.md rule 4).
@@ -9,7 +9,7 @@ import type { GeneratedBy } from "@touchstone/shared";
  * sent back to the model once with the problem; if it fails again the call
  * throws ModelReplyError and nothing from it is used.
  *
- * Two implementations: Bedrock (Converse API) and fixtures (recorded replies,
+ * Implementations include local entailment, Bedrock and fixtures (recorded replies,
  * no AWS). Callers never know which one they have.
  */
 
@@ -22,6 +22,7 @@ export type ContentPart =
 
 export interface ModelRequest<S extends z.ZodType> {
   task: ModelTask;
+  assessment?: { question: Question; words: Word[] };
   /** Bumped whenever the prompt changes, and stored with every result (GeneratedBy). */
   promptVersion: string;
   system: string;

@@ -1,4 +1,4 @@
-import { randomInt, randomUUID } from "node:crypto";
+import { createHash, randomInt, randomUUID } from "node:crypto";
 import {
   MAX_UPLOAD_BYTES,
   Rubric,
@@ -69,7 +69,12 @@ export function makeHandlers(deps: ApiDeps): Handlers {
     return exam;
   }
 
-  const ownExam = async (caller: Caller, examId: string) => examFor(caller, examId); // teacher-only routes: who already checked
+  const ownExam = async (caller: Caller, examId: string) => examFor(caller, examId);
+  const editableExam = async (caller: Caller, examId: string) => {
+    const exam = await ownExam(caller, examId);
+    if (exam.resultsReleased) throw new HttpError("validation_failed", "Results have been released.");
+    return exam;
+  }; // teacher-only routes: who already checked
 
   async function copyFor(caller: Caller, copyId: string): Promise<{ copy: Copy; exam: Exam }> {
     const copy = await store.getCopy(copyId);
@@ -80,18 +85,26 @@ export function makeHandlers(deps: ApiDeps): Handlers {
     return { copy, exam };
   }
 
+  function visibleExam(caller: Caller, exam: Exam) {
+    if (caller.role === "teacher") return exam;
+    const { markingSchemeKey: _scheme, questionPaperKey: _paper, ...visible } = exam;
+    return visible;
+  }
+
   async function courseSummary(course: Course) {
     const [exams, students] = await Promise.all([store.listExamsByCourse(course.id), store.listEnrolmentsByCourse(course.id)]);
     return { course, exams: exams.length, students: students.length };
   }
 
   async function summary(copy: Copy, exam: Exam, forStudent: boolean): Promise<CopySummary> {
-    const result = forStudent && !exam.resultsReleased ? undefined : await store.getResult(copy.id);
-    return result ? { copy, total: result.total, maxTotal: result.maxTotal, flaggedCount: result.flaggedCount } : { copy };
+    const result = forStudent && (!exam.resultsReleased || copy.status !== "marked") ? undefined : await store.getResult(copy.id);
+    return result && (!forStudent || !result.flaggedCount)
+      ? { copy, rubricVersion: result.rubricVersion, total: result.total, maxTotal: result.maxTotal, flaggedCount: result.flaggedCount }
+      : { copy };
   }
 
-  async function resultsOf(examId: string): Promise<Result[]> {
-    const copies = await store.listCopiesByExam(examId);
+  async function resultsOf(examId: string, selected?: Copy[]): Promise<Result[]> {
+    const copies = selected ?? (await store.listCopiesByExam(examId));
     return (await Promise.all(copies.map((c) => store.getResult(c.id)))).filter((r): r is Result => r !== undefined);
   }
 
@@ -186,7 +199,7 @@ export function makeHandlers(deps: ApiDeps): Handlers {
 
     async listCourseExams({ caller, params }) {
       const course = await courseFor(caller, params.courseId!);
-      return { items: await store.listExamsByCourse(course.id) };
+      return { items: (await store.listExamsByCourse(course.id)).map((e) => visibleExam(caller, e)) };
     },
 
     // ---------- Exams ----------
@@ -203,19 +216,26 @@ export function makeHandlers(deps: ApiDeps): Handlers {
         caller.role === "teacher"
           ? (await store.listCoursesByOwner(caller.id)).map((c) => c.id)
           : (await store.listEnrolmentsByStudent(caller.id)).map((e) => e.courseId);
-      return { items: (await Promise.all(courseIds.map((id) => store.listExamsByCourse(id)))).flat() };
+      return { items: (await Promise.all(courseIds.map((id) => store.listExamsByCourse(id)))).flat().map((e) => visibleExam(caller, e)) };
     },
 
     async getExam({ caller, params }) {
-      return examFor(caller, params.examId!);
+      const exam = await examFor(caller, params.examId!);
+      return {
+        ...visibleExam(caller, exam),
+        acceptingSubmissions: !exam.resultsReleased && (await store.getLatestRubric(exam.id))?.status === "locked",
+      };
     },
 
     async updateExam({ caller, params, body }) {
-      const exam = await ownExam(caller, params.examId!);
+      const exam = await editableExam(caller, params.examId!);
       for (const k of ["questionPaperKey", "markingSchemeKey"] as const) {
         const key = body[k];
-        if (key !== undefined && !key.startsWith(`uploads/${exam.id}/`)) throw new HttpError("validation_failed", `${k} must be a file uploaded to this exam`);
+        if (key !== undefined && !key.startsWith(`uploads/${exam.id}/`))
+          throw new HttpError("validation_failed", `${k} must be a file uploaded to this exam`);
       }
+      if ((await store.getLatestRubric(exam.id))?.status === "locked")
+        throw new HttpError("rubric_locked", "Create a rubric revision before changing the exam.");
       const next: Exam = { ...exam, ...body };
       await store.putExam(next);
       return next;
@@ -223,6 +243,17 @@ export function makeHandlers(deps: ApiDeps): Handlers {
 
     async releaseResults({ caller, params }) {
       const exam = await ownExam(caller, params.examId!);
+      const copies = await store.listCopiesByExam(exam.id);
+      const rubric = await store.getLatestRubric(exam.id);
+      if (rubric?.status !== "locked") throw new HttpError("rubric_not_locked", "Lock the current rubric before release.");
+      const results = await resultsOf(exam.id, copies);
+      if (
+        !copies.length ||
+        copies.some((c) => c.status !== "marked") ||
+        results.length !== copies.length ||
+        results.some((r) => r.flaggedCount > 0 || r.rubricVersion !== rubric?.version)
+      )
+        throw new HttpError("validation_failed", "Finish marking and review all copies under the same rubric before release.");
       const next = { ...exam, resultsReleased: true };
       await store.putExam(next);
       return next;
@@ -230,8 +261,10 @@ export function makeHandlers(deps: ApiDeps): Handlers {
 
     async createUploadUrl({ caller, params, body }) {
       const exam = await examFor(caller, params.examId!);
-      if (body.purpose !== "copy" && caller.role !== "teacher") throw forbidden("Only the instructor uploads the question paper and marking scheme");
+      if (body.purpose !== "copy" && caller.role !== "teacher")
+        throw forbidden("Only the instructor uploads the question paper and marking scheme");
       if (body.sizeBytes > MAX_UPLOAD_BYTES) throw new HttpError("upload_too_large", "The file is too large");
+      if (exam.resultsReleased) throw new HttpError("validation_failed", "Submissions are closed.");
       const key = keys.upload(exam.id, body.purpose, randomUUID());
       const uploadUrl = await files.uploadLink(key, body.contentType, body.sizeBytes);
       return { key, uploadUrl, expiresAt: new Date(deps.now().getTime() + 15 * 60_000).toISOString() };
@@ -240,9 +273,10 @@ export function makeHandlers(deps: ApiDeps): Handlers {
     // ---------- Rubric ----------
 
     async draftRubric({ caller, params }) {
-      const exam = await ownExam(caller, params.examId!);
+      const exam = await editableExam(caller, params.examId!);
       if (!exam.questionPaperKey) throw new HttpError("validation_failed", "Upload the question paper first");
       const latest = await store.getLatestRubric(exam.id);
+      if (latest?.status === "drafting") throw new HttpError("validation_failed", "Wait for the current draft to finish");
       if (latest?.status === "locked") throw new HttpError("rubric_locked", "The rubric is locked; revise it to make a new version");
       const rubric: Rubric = {
         id: latest?.id ?? randomUUID(),
@@ -270,8 +304,9 @@ export function makeHandlers(deps: ApiDeps): Handlers {
     },
 
     async saveRubric({ caller, params, body }) {
-      const exam = await ownExam(caller, params.examId!);
+      const exam = await editableExam(caller, params.examId!);
       const latest = await store.getLatestRubric(exam.id);
+      if (latest?.status === "drafting") throw new HttpError("validation_failed", "Wait for the current draft to finish");
       if (latest?.status === "locked") throw new HttpError("rubric_locked", "The rubric is locked; revise it to make a new version");
       const draft = Rubric.safeParse({
         id: latest?.id ?? randomUUID(),
@@ -283,26 +318,33 @@ export function makeHandlers(deps: ApiDeps): Handlers {
         createdAt: latest?.createdAt ?? now(),
       });
       if (!draft.success) {
-        throw new HttpError("validation_failed", "The rubric isn't valid", draft.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })));
+        throw new HttpError(
+          "validation_failed",
+          "The rubric isn't valid",
+          draft.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })),
+        );
       }
       await store.putRubric(draft.data);
       return draft.data;
     },
 
     async lockRubric({ caller, params }) {
-      const exam = await ownExam(caller, params.examId!);
+      const exam = await editableExam(caller, params.examId!);
       const latest = await latestRubric(exam.id);
       if (latest.status === "locked") return latest;
       if (latest.status !== "draft") throw new HttpError("validation_failed", `A ${latest.status} rubric can't be locked`);
       const total = rubricMaxMarks(latest);
-      if (total !== exam.maxMarks) throw new HttpError("rubric_total_mismatch", `The rubric adds up to ${total}, but the exam is worth ${exam.maxMarks}`);
+      if (total !== exam.maxMarks)
+        throw new HttpError("rubric_total_mismatch", `The rubric adds up to ${total}, but the exam is worth ${exam.maxMarks}`);
+      if (latest.questions.some((q) => q.steps.some((s) => s.description === "Enter the marking criteria before locking.")))
+        throw new HttpError("validation_failed", "Fill in the missing marking criteria.");
       const locked = Rubric.parse({ ...latest, status: "locked", lockedAt: now() });
       await store.putRubric(locked);
       return locked;
     },
 
     async reviseRubric({ caller, params }) {
-      const exam = await ownExam(caller, params.examId!);
+      const exam = await editableExam(caller, params.examId!);
       const latest = await latestRubric(exam.id);
       if (latest.status !== "locked") return latest; // already a draft to edit
       const { lockedAt: _dropped, ...rest } = latest;
@@ -315,23 +357,35 @@ export function makeHandlers(deps: ApiDeps): Handlers {
 
     async createCopy({ caller, params, body }) {
       const exam = await examFor(caller, params.examId!);
-      if (!body.pdfKey.startsWith(`uploads/${exam.id}/copy/`)) throw new HttpError("validation_failed", "pdfKey must be a copy uploaded to this exam");
-      const studentId = caller.role === "student" ? caller.id : body.studentId;
-      if (!studentId) throw new HttpError("validation_failed", "Say which student this copy belongs to", [{ path: "studentId", message: "Required when an instructor uploads" }]);
-      if (caller.role === "teacher" && !(await store.getEnrolment(exam.courseId, studentId))) throw new HttpError("validation_failed", "That student hasn't joined this course");
-      const rubric = await store.getLatestLockedRubric(exam.id);
-      if (!rubric) throw new HttpError("rubric_not_locked", "The instructor hasn't locked the rubric yet");
+      if (exam.resultsReleased) throw new HttpError("validation_failed", "Results have been released. Submissions are closed.");
+      if (!body.pdfKey.startsWith(`uploads/${exam.id}/copy/`))
+        throw new HttpError("validation_failed", "pdfKey must be a copy uploaded to this exam");
+      const anonymous = caller.role === "teacher" && body.anonymous && !body.studentId;
+      const studentId = caller.role === "student" ? caller.id : anonymous ? "anon-" + randomUUID() : body.studentId;
+      if (!studentId)
+        throw new HttpError("validation_failed", "Say which student this copy belongs to", [
+          { path: "studentId", message: "Required when an instructor uploads" },
+        ]);
+      if (caller.role === "teacher" && !anonymous && !(await store.getEnrolment(exam.courseId, studentId)))
+        throw new HttpError("validation_failed", "That student hasn't joined this course");
+      const rubric = await store.getLatestRubric(exam.id);
+      if (rubric?.status !== "locked") throw new HttpError("rubric_not_locked", "The instructor hasn't locked the rubric yet");
       const uploaded = await files.head(body.pdfKey);
-      if (!uploaded) throw new HttpError("validation_failed", "That file hasn't finished uploading", [{ path: "pdfKey", message: "No file at this key" }]);
+      if (!uploaded)
+        throw new HttpError("validation_failed", "That file hasn't finished uploading", [{ path: "pdfKey", message: "No file at this key" }]);
       if (uploaded.sizeBytes > MAX_UPLOAD_BYTES) throw new HttpError("upload_too_large", "The file is too large");
 
-      const existing = await store.listCopiesByExam(exam.id);
+      // A repeated submit of the same upload must never launch a second OCR job.
+      const id = createHash("sha256")
+        .update(JSON.stringify([exam.id, body.pdfKey, caller.id]))
+        .digest("hex");
+      const number = await store.nextCopyNumber(exam.id);
       const at = now();
       const copy: Copy = {
-        id: randomUUID(),
+        id,
         examId: exam.id,
         studentId,
-        label: `Copy ${String(existing.length + 1).padStart(2, "0")}`,
+        label: `Copy ${String(number).padStart(2, "0")}`,
         status: "uploaded",
         pdfKey: body.pdfKey,
         pages: [],
@@ -339,7 +393,14 @@ export function makeHandlers(deps: ApiDeps): Handlers {
         uploadedAt: at,
         updatedAt: at,
       };
-      await store.putCopy(copy);
+      try {
+        await store.putCopy(copy, true);
+      } catch (error) {
+        if (!(error instanceof ItemExistsError)) throw error;
+        const existing = await store.getCopy(id);
+        if (!existing || existing.uploadedBy !== caller.id) throw error;
+        return existing;
+      }
       await startOrFail(copy, rubric.version);
       return copy;
     },
@@ -364,7 +425,7 @@ export function makeHandlers(deps: ApiDeps): Handlers {
 
     async getCopy({ caller, params }) {
       const { copy, exam } = await copyFor(caller, params.copyId!);
-      const showResult = caller.role === "teacher" || exam.resultsReleased;
+      const showResult = caller.role === "teacher" || (exam.resultsReleased && copy.status === "marked");
       const expiresAt = new Date(deps.now().getTime() + 15 * 60_000).toISOString();
       const [answers, transcript, result, pageUrls] = await Promise.all([
         store.getAnswers(copy.id),
@@ -372,13 +433,29 @@ export function makeHandlers(deps: ApiDeps): Handlers {
         showResult ? store.getResult(copy.id) : Promise.resolve(undefined),
         Promise.all(copy.pages.map(async (p) => ({ index: p.index, url: await files.downloadLink(p.imageKey), expiresAt }))),
       ]);
-      return { copy, pageUrls, answers, ...(transcript ? { transcript } : {}), ...(result ? { result } : {}) };
+      const paper = { copy, pageUrls, answers, ...(transcript ? { transcript } : {}) };
+      if (!result) return paper;
+      if (caller.role === "teacher") return { ...paper, result };
+      const rubric = await store.getLatestLockedRubric(exam.id);
+      if (result.flaggedCount || !rubric || rubric.id !== result.rubricId || rubric.version !== result.rubricVersion) return paper;
+      const questions = rubric.questions.map(({ id, number, text, topic, steps }) => ({
+        id,
+        number,
+        text,
+        topic,
+        steps: steps.map(({ id, description, marks }) => ({ id, description, marks })),
+      }));
+      return { ...paper, result, analysis: { questions, topics: computeHeatmap(rubric, [result], now()).weakTopics } };
     },
 
     async remarkCopy({ caller, params }) {
-      const { copy } = await copyFor(caller, params.copyId!);
+      const { copy, exam } = await copyFor(caller, params.copyId!);
+      if (exam.resultsReleased) throw new HttpError("validation_failed", "Results have been released.");
       const rubric = await store.getLatestLockedRubric(copy.examId);
       if (!rubric) throw new HttpError("rubric_not_locked", "Lock the rubric first");
+      if (!["marked", "needs_review", "failed"].includes(copy.status)) throw new HttpError("validation_failed", "Marking is in progress.");
+      if (copy.status !== "failed" && (await store.getResult(copy.id))?.rubricVersion === rubric.version)
+        throw new HttpError("validation_failed", "This rubric has already been applied. Review the marks instead.");
       const { failReason: _cleared, ...rest } = copy;
       const next: Copy = { ...rest, status: "uploaded", updatedAt: now() };
       await store.putCopy(next);
@@ -389,7 +466,9 @@ export function makeHandlers(deps: ApiDeps): Handlers {
     // ---------- Review ----------
 
     async reviewStep({ caller, params, body }) {
-      const { copy } = await copyFor(caller, params.copyId!);
+      const { copy, exam } = await copyFor(caller, params.copyId!);
+      if (exam.resultsReleased) throw new HttpError("validation_failed", "Results have been released.");
+      if (!["marked", "needs_review"].includes(copy.status)) throw new HttpError("validation_failed", "Wait for grading to finish.");
       const result = await store.getResult(copy.id);
       if (!result) throw new HttpError("validation_failed", "This copy hasn't been marked yet");
       const rubric = await store.getRubric(copy.examId, result.rubricVersion);
@@ -407,7 +486,7 @@ export function makeHandlers(deps: ApiDeps): Handlers {
           .filter((q) => q.attempted)
           .map((q) => [q.questionId, q.steps.map((s) => (s.stepId === params.stepId ? { ...s, review } : s))]),
       );
-      const feedback = Object.fromEntries(result.questions.flatMap((q) => (q.feedback ? [[q.questionId, q.feedback]] : [])));
+      const feedback = Object.fromEntries(result.questions.flatMap((q) => (q.feedback && q !== question ? [[q.questionId, q.feedback]] : [])));
       const next: Result = computeResult({
         copyId: copy.id,
         rubric,
@@ -427,7 +506,12 @@ export function makeHandlers(deps: ApiDeps): Handlers {
       const exam = await ownExam(caller, params.examId!);
       const rubric = await store.getLatestLockedRubric(exam.id);
       if (!rubric) throw new HttpError("rubric_not_locked", "Lock the rubric first");
-      return computeHeatmap(rubric, await resultsOf(exam.id), now());
+      const marked = (await store.listCopiesByExam(exam.id)).filter((c) => c.status === "marked");
+      return computeHeatmap(
+        rubric,
+        (await resultsOf(exam.id, marked)).filter((r) => !r.flaggedCount),
+        now(),
+      );
     },
 
     async saveTeacherMarks({ caller, params, body }) {

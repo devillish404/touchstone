@@ -1,0 +1,84 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Serve the Next.js client over HTTPS using a private connection to the existing web VM.
+Parameters:
+  Vpc: { Type: AWS::EC2::VPC::Id }
+  Subnet: { Type: AWS::EC2::Subnet::Id }
+  WebGroup: { Type: AWS::EC2::SecurityGroup::Id }
+  WebAddress: { Type: String }
+Resources:
+  Client:
+    Type: AWS::ApiGatewayV2::Api
+    Properties: { Name: touchstone-client, ProtocolType: HTTP }
+  LinkGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      VpcId: !Ref Vpc
+      GroupDescription: Reach the web host only
+      SecurityGroupEgress:
+        - { IpProtocol: tcp, FromPort: 3000, ToPort: 3000, DestinationSecurityGroupId: !Ref WebGroup }
+  WebAccess:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref WebGroup
+      SourceSecurityGroupId: !Ref LinkGroup
+      IpProtocol: tcp
+      FromPort: 3000
+      ToPort: 3000
+  Network:
+    Type: AWS::ApiGatewayV2::VpcLink
+    Properties:
+      Name: touchstone-web
+      SubnetIds: [!Ref Subnet]
+      SecurityGroupIds: [!Ref LinkGroup]
+  Namespace:
+    Type: AWS::ServiceDiscovery::HttpNamespace
+    Properties: { Name: touchstone-pilot }
+  Service:
+    Type: AWS::ServiceDiscovery::Service
+    Properties:
+      NamespaceId: !Ref Namespace
+      Name: web
+      Type: HTTP
+  Host:
+    Type: AWS::ServiceDiscovery::Instance
+    Properties:
+      InstanceId: web
+      ServiceId: !Ref Service
+      InstanceAttributes:
+        AWS_INSTANCE_IPV4: !Ref WebAddress
+        AWS_INSTANCE_PORT: "3000"
+  Proxy:
+    Type: AWS::ApiGatewayV2::Integration
+    DependsOn: Host
+    Properties:
+      ApiId: !Ref Client
+      IntegrationType: HTTP_PROXY
+      IntegrationMethod: GET
+      ConnectionType: VPC_LINK
+      ConnectionId: !Ref Network
+      IntegrationUri: !GetAtt Service.Arn
+      PayloadFormatVersion: "1.0"
+      RequestParameters:
+        overwrite:path: "$request.path"
+  Index:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Client
+      RouteKey: GET /
+      Target: !Sub integrations/${Proxy}
+  Pages:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Client
+      RouteKey: GET /{proxy+}
+      Target: !Sub integrations/${Proxy}
+  Stage:
+    Type: AWS::ApiGatewayV2::Stage
+    DependsOn: [Index, Pages]
+    Properties:
+      ApiId: !Ref Client
+      StageName: $default
+      AutoDeploy: true
+      DefaultRouteSettings: { ThrottlingBurstLimit: 80, ThrottlingRateLimit: 30 }
+Outputs:
+  Site: { Value: !GetAtt Client.ApiEndpoint }
