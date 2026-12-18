@@ -9,7 +9,6 @@ import { toast } from "sonner";
 
 import { Choice } from "@/components/forms/field";
 import { api, problemText } from "@/lib/auth/client";
-import { isLive } from "@/lib/config";
 import { marksLabel } from "@/lib/copy-status";
 import { QUESTION_KIND_LABEL, STEP_KIND_LABEL } from "@/lib/review-labels";
 
@@ -71,24 +70,17 @@ export function RubricEditor({ rubric, examMaxMarks }: { rubric: Rubric; examMax
 
   const save = () =>
     check() &&
-    (isLive
-      ? run(
-          "save",
-          async () => {
-            adopt(await api("saveRubric", { params: { examId }, body: { choiceRule, questions } }));
-            toast(`Draft v${version} saved`);
-          },
-          "Couldn't save the draft",
-        )
-      : toast("Draft checked", { description: "Demo: not saved." }));
+    run(
+      "save",
+      async () => {
+        adopt(await api("saveRubric", { params: { examId }, body: { choiceRule, questions } }));
+        toast(`Draft v${version} saved`);
+      },
+      "Couldn't save the draft",
+    );
 
   const lock = () => {
     if (!check()) return;
-    if (!isLive) {
-      setStatus("locked");
-      toast(`Rubric v${version} locked`, { description: `Demo: not saved. The API also checks it adds up to ${marksLabel(examMaxMarks)} before locking.` });
-      return;
-    }
     return run(
       "lock",
       async () => {
@@ -102,12 +94,6 @@ export function RubricEditor({ rubric, examMaxMarks }: { rubric: Rubric; examMax
   };
 
   const revise = () => {
-    if (!isLive) {
-      setVersion((v) => v + 1);
-      setStatus("draft");
-      toast(`Draft v${version + 1} opened`, { description: "Copies already marked keep v" + version + ". Re-mark them after you lock the new version." });
-      return;
-    }
     return run(
       "revise",
       async () => {

@@ -73,7 +73,7 @@ line([[1560, 155], [1585, 155], [1585, 680], [545, 680], [545, 700]], null, null
 
 text(40, 858, 'Around the app', 't');
 box(40, 875, 360, 95, 'off', 'Eval harness (TS scripts)', ['handwriting benchmark', 'agreement with instructor marks']);
-box(420, 875, 360, 95, 'off', 'Fixture mode', ['recorded model outputs', 'runs with no AWS · demo backup']);
+box(420, 875, 360, 95, 'off', 'Unit tests', ['marking rules, pipeline, API', 'run with no AWS']);
 box(800, 875, 360, 95, 'aws', 'CloudWatch + AWS Budgets', ['logs · spending alerts'], 'AWS');
 box(1180, 875, 380, 95, 'aws', 'Deploy', ['SAM CLI → backend', 'Amplify ← GitHub → frontend'], 'AWS');
 

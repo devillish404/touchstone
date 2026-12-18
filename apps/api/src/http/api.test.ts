@@ -1,21 +1,18 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { z } from "zod";
-import { Answer, Result, Rubric } from "@touchstone/shared";
+import type { Result, Rubric } from "@touchstone/shared";
 import { MemoryFiles } from "../data/files";
 import { Store } from "../data/store";
 import { MemoryTable } from "../data/table";
-import { loadFixture } from "../fixtures";
+import { answers, markSample, rubric } from "../testing/sample";
 import { MemoryRoleGroups } from "./cognito-roles";
 import { makeHandlers } from "./handlers";
 import { route, type Caller, type Identity } from "./router";
 
-const teacher: Caller = { id: "t1", role: "teacher", email: "instructor@example.com", name: "Demo Instructor" };
+const teacher: Caller = { id: "t1", role: "teacher", email: "instructor@example.com", name: "Test Instructor" };
 const student: Caller = { id: "s1", role: "student", email: "student@example.com" };
 const stranger: Caller = { id: "s2", role: "student", email: "other@example.com" };
-const rubric = loadFixture("demo", "rubric.json", Rubric);
-const result = loadFixture("demo", "result.json", Result);
-const answers = loadFixture("demo", "answers.json", z.array(Answer));
+const result = markSample();
 
 function setup(options: { pipelineDown?: boolean } = {}) {
   const store = new Store(new MemoryTable());
@@ -75,8 +72,8 @@ describe("HTTP API", () => {
   test("GET /me saves the user from the login token", async () => {
     const { call, store } = setup();
     const me = await call(teacher, "GET", "/me");
-    assert.deepEqual(me.body, { id: "t1", role: "teacher", email: "instructor@example.com", displayName: "Demo Instructor" });
-    assert.equal((await store.getUser("t1"))?.displayName, "Demo Instructor");
+    assert.deepEqual(me.body, { id: "t1", role: "teacher", email: "instructor@example.com", displayName: "Test Instructor" });
+    assert.equal((await store.getUser("t1"))?.displayName, "Test Instructor");
   });
 
   test("instructor → course → exam → rubric; student joins and uploads; pipeline starts", async () => {
@@ -128,7 +125,7 @@ describe("HTTP API", () => {
     const upload = await uploadAs(student, exam.id);
     const copyId = ((await call(student, "POST", `/exams/${exam.id}/copies`, { pdfKey: upload.key })).body as { id: string }).id;
 
-    // Pretend the pipeline ran: the demo's answers and result, on this copy.
+    // Pretend the pipeline ran: the sample answers and result, on this copy.
     await store.putAnswers(
       copyId,
       answers.map((a) => ({ ...a, copyId })),

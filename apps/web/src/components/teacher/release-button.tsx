@@ -6,7 +6,6 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { api, problemText } from "@/lib/auth/client";
-import { isLive } from "@/lib/config";
 
 /**
  * Releasing results is the one step students notice, so it asks first. The API
@@ -43,11 +42,6 @@ export function ReleaseButton({ examId, released, waiting }: { examId: string; r
           type="button"
           disabled={busy}
           onClick={async () => {
-            if (!isLive) {
-              setAsking(false);
-              toast("Release checked", { description: "Demo: nothing was released." });
-              return;
-            }
             setBusy(true);
             try {
               await api("releaseResults", { params: { examId } });

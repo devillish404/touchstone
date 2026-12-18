@@ -11,8 +11,8 @@ resolve_s3 = true
 s3_prefix = "touchstone-dev"
 confirm_changeset = false
 fail_on_empty_changeset = false
-# fixture: replays the demo recording (no Bedrock/Textract cost). Switch to bedrock when model access is granted.
-parameter_overrides = "Stage=dev ModelMode=fixture"
+# Real model calls (Claude on Bedrock). There is no recorded-answer mode.
+parameter_overrides = "Stage=dev ModelMode=bedrock Judgment=bedrock"
 
 [default.validate.parameters]
 lint = true

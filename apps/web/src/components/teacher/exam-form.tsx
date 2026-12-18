@@ -1,26 +1,24 @@
 "use client";
 
 import { CreateExamRequest, type ExamKind } from "@touchstone/shared";
-import { Check, LoaderCircle } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { Choice, Field, describedBy, fieldErrors, inputClass } from "@/components/forms/field";
 import { api, problemText } from "@/lib/auth/client";
-import { isLive } from "@/lib/config";
 import { EXAM_KIND_LABEL } from "@/lib/exam-progress";
 import { examHref } from "@/lib/routes";
 
 const KINDS = (["quiz", "midsem", "endsem", "assignment", "other"] as const).map((value) => ({ value, label: EXAM_KIND_LABEL[value] }));
 const DEFAULT_MARKS: Record<ExamKind, string> = { quiz: "10", midsem: "60", endsem: "100", assignment: "20", other: "" };
 
-/** New exam in a course. Checked against the contract, then sent (live mode) or only checked (fixture mode). */
+/** New exam in a course. Checked against the contract, then sent. */
 export function ExamForm({ courseId }: { courseId: string }) {
   const [kind, setKind] = useState<ExamKind>("quiz");
   const [marks, setMarks] = useState(DEFAULT_MARKS.quiz);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [checked, setChecked] = useState<CreateExamRequest | null>(null);
   const [busy, setBusy] = useState(false);
   const router = useRouter();
 
@@ -37,27 +35,21 @@ export function ExamForm({ courseId }: { courseId: string }) {
       const errs = fieldErrors(parsed.error.issues);
       if (errs.maxMarks) errs.maxMarks = "Enter the paper's total, in whole or half marks.";
       setErrors(errs);
-      setChecked(null);
       const first = Object.keys(errs)[0];
       if (first) document.getElementById(first)?.focus();
       return;
     }
     setErrors({});
-    if (isLive) {
-      setBusy(true);
-      try {
-        const exam = await api("createExam", { body: parsed.data });
-        toast(`${exam.title} added`, { description: "Upload the question paper next." });
-        router.push(examHref(courseId, exam.id));
-        router.refresh();
-      } catch (err) {
-        toast.error("Couldn't add the exam", { description: problemText(err) });
-        setBusy(false);
-      }
-      return;
+    setBusy(true);
+    try {
+      const exam = await api("createExam", { body: parsed.data });
+      toast(`${exam.title} added`, { description: "Upload the question paper next." });
+      router.push(examHref(courseId, exam.id));
+      router.refresh();
+    } catch (err) {
+      toast.error("Couldn't add the exam", { description: problemText(err) });
+      setBusy(false);
     }
-    setChecked(parsed.data);
-    toast("Exam checked", { description: "Demo: nothing was saved." });
   }
 
   return (
@@ -100,15 +92,6 @@ export function ExamForm({ courseId }: { courseId: string }) {
         </button>
         <p className="text-sm text-muted-foreground">Next you upload the question paper, and the AI drafts a rubric from it.</p>
       </div>
-
-      {checked ? (
-        <p role="status" className="flex items-start gap-2 border border-border bg-card px-4 py-3 text-sm">
-          <Check className="mt-0.5 size-4 shrink-0 text-redpen" aria-hidden="true" />
-          <span>
-            {checked.title} · {EXAM_KIND_LABEL[checked.kind]} · {checked.maxMarks} marks looks right. Demo: nothing was saved.
-          </span>
-        </p>
-      ) : null}
     </form>
   );
 }

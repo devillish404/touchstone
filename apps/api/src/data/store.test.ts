@@ -1,18 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { z } from "zod";
-import { Answer, Copy, Course, Exam, Result, Rubric } from "@touchstone/shared";
-import { loadFixture } from "../fixtures";
+import type { Rubric } from "@touchstone/shared";
+import { answers, copy, course, exam, markSample, rubric, transcript } from "../testing/sample";
 import { MemoryFiles, getTranscript, putTranscript } from "./files";
 import { Store } from "./store";
 import { ItemExistsError, MemoryTable } from "./table";
-import { Transcript } from "@touchstone/shared";
 
 const fresh = () => new Store(new MemoryTable());
-const course = loadFixture("demo", "course.json", Course);
-const exam = loadFixture("demo", "exam.json", Exam);
-const rubric = loadFixture("demo", "rubric.json", Rubric);
-const copy = loadFixture("demo", "copy.json", Copy);
 
 describe("Store", () => {
   test("courses: saved, listed by owner, found by join code", async () => {
@@ -60,8 +54,7 @@ describe("Store", () => {
 
   test("answers, question marks and results round-trip", async () => {
     const store = fresh();
-    const answers = loadFixture("demo", "answers.json", z.array(Answer));
-    const result = loadFixture("demo", "result.json", Result);
+    const result = markSample();
     await store.putAnswers(copy.id, answers);
     assert.deepEqual(await store.getAnswers(copy.id), answers);
     const q = result.questions[0]!;
@@ -81,8 +74,7 @@ describe("Store", () => {
 describe("Files", () => {
   test("transcripts round-trip as checked JSON", async () => {
     const files = new MemoryFiles();
-    const t = loadFixture("demo", "transcript.json", Transcript);
-    await putTranscript(files, t);
-    assert.deepEqual(await getTranscript(files, t.copyId), t);
+    await putTranscript(files, transcript);
+    assert.deepEqual(await getTranscript(files, transcript.copyId), transcript);
   });
 });

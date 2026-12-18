@@ -90,16 +90,3 @@ export function markInput(question: Question, answer: Answer, answerText: string
     answer.attempted ? answerText : "(not attempted)",
   ].join("\n");
 }
-
-// ---------- Feedback (only for questions that lost marks) ----------
-
-export const FEEDBACK_PROMPT_VERSION = "feedback-v1";
-
-export const FEEDBACK_SYSTEM = `You write feedback for a college student on one marked answer.
-In two short sentences at most, say where marks were lost and what to do next time.
-Plain words, no praise padding, no mention of marks you were not given. Address the student as "you" or use the imperative.`;
-
-export function feedbackInput(question: Question, steps: ReadonlyArray<{ description: string; worth: number; got: number; reason: string }>): string {
-  const lines = steps.map((s) => `- ${s.description}: ${s.got}/${s.worth}. ${s.reason}`).join("\n");
-  return `QUESTION ${question.number}: ${question.text}\n\nSTEP MARKS\n${lines}`;
-}

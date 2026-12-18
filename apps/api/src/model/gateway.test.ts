@@ -2,8 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type { ConverseCommand, ConverseCommandOutput } from "@aws-sdk/client-bedrock-runtime";
 import { ModelMarking, ModelRubricDraft, ModelSplit } from "@touchstone/shared";
-import { BedrockGateway, FixtureGateway, FixtureMissingError, ModelReplyError, createGateway, replyModeFor } from ".";
-import { fixtureLookup } from "./demo-fixtures";
+import { BedrockGateway, ModelReplyError, createGateway, replyModeFor } from ".";
 import { strictJsonSchema } from "./json-schema";
 
 const proposal = {
@@ -22,7 +21,6 @@ const request = {
   system: "You mark answers.",
   content: [{ type: "text" as const, text: "Mark this." }],
   schema: ModelMarking,
-  fixtureKey: "copy-07/q2",
 };
 
 /** A fake Bedrock client that replies with the given outputs in turn and records what it was sent. */
@@ -140,36 +138,11 @@ describe("BedrockGateway", () => {
   });
 });
 
-describe("fixture mode", () => {
-  test("is the default and needs no AWS", async () => {
-    const gw = createGateway({}, () => fixtureLookup());
-    assert.ok(gw instanceof FixtureGateway);
-    const reply = await gw.run(request);
-    assert.equal(reply.generatedBy.modelId, "fixture");
-    assert.deepEqual(reply.data.proposals.map((p) => p.stepId), ["q2-s1", "q2-s2", "q2-s3"]);
-  });
-
-  test("recorded splits come back by question number", async () => {
-    const gw = new FixtureGateway(fixtureLookup(), at);
-    const reply = await gw.run({ ...request, task: "split", schema: ModelSplit, fixtureKey: "copy-07" });
-    assert.deepEqual(reply.data.answers.map((a) => a.questionNumber), ["1", "2", "3(a)", "3(b)"]);
-  });
-
-  test("a missing fixture fails loudly", async () => {
-    await assert.rejects(new FixtureGateway(fixtureLookup()).run({ ...request, fixtureKey: "copy-07/q99" }), FixtureMissingError);
-  });
-
-  test("a rubric drafted in fixture mode (questions numbered by position) still finds the recording", () => {
-    const lookup = fixtureLookup();
-    // The demo's 3rd question is "q3a" with steps "q3a-s1", "q3a-s2"; a drafted rubric calls it "q3".
-    const reply = lookup("mark", "any-new-copy/q3") as { proposals: { stepId: string }[] };
-    assert.deepEqual(reply.proposals.map((p) => p.stepId), ["q3-s1", "q3-s2"]);
-    assert.ok(lookup("feedback", "any-new-copy/q3"), "feedback found by position too");
-    assert.equal(lookup("mark", "any-new-copy/q9"), undefined);
-  });
-
-  test("bedrock mode is chosen by MODEL_MODE", () => {
-    assert.ok(createGateway({ MODEL_MODE: "bedrock" }, () => fixtureLookup()) instanceof BedrockGateway);
-    assert.throws(() => createGateway({ MODEL_MODE: "live" }, () => fixtureLookup()));
+describe("createGateway", () => {
+  test("calls Bedrock unless told otherwise; an unknown mode is refused", () => {
+    assert.ok(createGateway({}) instanceof BedrockGateway);
+    assert.ok(createGateway({ MODEL_MODE: "bedrock" }) instanceof BedrockGateway);
+    assert.throws(() => createGateway({ MODEL_MODE: "live" }));
+    assert.throws(() => createGateway({ MODEL_MODE: "fixture" }));
   });
 });

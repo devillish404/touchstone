@@ -12,8 +12,8 @@ Parameters:
   ModelMode:
     Type: String
     Default: bedrock
-    AllowedValues: [fixture, bedrock, live]
-    Description: fixture replays recorded model replies (no Bedrock cost); bedrock calls the models.
+    AllowedValues: [bedrock, live]
+    Description: bedrock calls the models; live with Judgment=nli uses the local language model.
   Judgment:
     Type: String
     AllowedValues: [review, bedrock, nli]

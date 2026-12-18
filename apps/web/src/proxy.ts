@@ -3,17 +3,14 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { homeFor, roleFromClaims } from "@/lib/auth/role";
 import { runWithAmplifyServerContext } from "@/lib/auth/server";
-import { isLive } from "@/lib/config";
 
 /**
- * Live mode only: before a desk page renders, refresh the Cognito session
+ * Before a desk page renders, refresh the Cognito session
  * (new tokens land in the response cookies) and send people where they belong:
  * signed out → sign-in, no role yet → choose-role, the other role's desk → their own.
  * The API checks all of this again on every call; this only saves a wasted page.
  */
 export async function proxy(request: NextRequest) {
-  if (!isLive) return NextResponse.next();
-
   const response = NextResponse.next();
   const session = await runWithAmplifyServerContext({
     nextServerContext: { request, response },

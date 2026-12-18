@@ -1,57 +1,60 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type { Block } from "@aws-sdk/client-textract";
-import { z } from "zod";
-import { Answer, Copy, Exam, Result, Rubric, Transcript } from "@touchstone/shared";
+import type { Rubric } from "@touchstone/shared";
 import { MemoryFiles, getTranscript, keys } from "../data/files";
 import { Store } from "../data/store";
 import { MemoryTable } from "../data/table";
-import { loadFixture } from "../fixtures";
-import { FixtureGateway } from "../model";
-import { fixtureLookup } from "../model/demo-fixtures";
+import { StubGateway, answers, copy as sampleCopy, exam, proposals, rubric, transcript } from "../testing/sample";
 import type { RenderedPage } from "../pdf/pdf-to-pages";
 import { transcriptText } from "./prompts";
-import { FixtureReader, wordsFromBlocks } from "./reader";
+import { wordsFromBlocks } from "./reader";
 import { answersFromSplit, locateText, splitProblems } from "./split";
 import { failReasonOf, finish, mark, prepare, read, split, type PipelineDeps } from "./steps";
 
-const exam = loadFixture("demo", "exam.json", Exam);
-const rubric = loadFixture("demo", "rubric.json", Rubric);
-const copyFixture = loadFixture("demo", "copy.json", Copy);
-const transcript = loadFixture("demo", "transcript.json", Transcript);
-const answers = loadFixture("demo", "answers.json", z.array(Answer));
-const expected = loadFixture("demo", "result.json", Result);
+const NOW = new Date("2026-12-18T09:05:30Z");
 
-const MARKED_AT = new Date("2026-12-18T09:05:30Z"); // when the demo's proposals were recorded
-
-async function demoDeps(): Promise<PipelineDeps & { files: MemoryFiles }> {
+/** The sample copy just uploaded, a reader that returns its words, and a model that returns the sample proposals. */
+async function sampleDeps(): Promise<PipelineDeps & { files: MemoryFiles }> {
   const store = new Store(new MemoryTable());
   const files = new MemoryFiles();
   await store.putExam(exam);
   await store.putRubric(rubric);
-  // A freshly uploaded copy: no pages yet.
-  await store.putCopy({ ...copyFixture, status: "uploaded", pages: [] });
-  await files.put(copyFixture.pdfKey, new TextEncoder().encode("%PDF-1.7 fake"), "application/pdf");
+  await store.putCopy(sampleCopy);
+  await files.put(sampleCopy.pdfKey, new TextEncoder().encode("%PDF-1.7 fake"), "application/pdf");
   return {
     store,
     files,
-    gateway: new FixtureGateway(fixtureLookup(), () => MARKED_AT),
-    reader: new FixtureReader(transcript.words),
-    now: () => MARKED_AT,
+    gateway: new StubGateway((r) => {
+      if (r.task === "split")
+        return { answers: answers.map((a) => ({ questionNumber: rubric.questions.find((q) => q.id === a.questionId)!.number, attempted: a.attempted, text: a.text })) };
+      if (r.task === "draft_rubric")
+        return {
+          questions: rubric.questions.map(({ id: _id, section, choiceGroup, exactAnswers: _keys, ...q }) => ({
+            ...q,
+            section: section ?? null,
+            choiceGroup: choiceGroup ?? null,
+            steps: q.steps.map(({ id: _step, ...s }) => s),
+          })),
+        };
+      return { proposals: proposals[r.assessment!.question.id] };
+    }),
+    reader: { source: "textract", readPage: async ({ index }) => transcript.words.filter((w) => w.page === index) },
+    now: () => NOW,
   };
 }
 
-/** Stands in for pdf.js: two blank pages, as the demo copy has. */
+/** Stands in for pdf.js: two blank pages. */
 async function* twoPages(): AsyncGenerator<RenderedPage> {
   for (const index of [0, 1]) {
     yield { index, width: 1654, height: 2339, contentType: "image/webp", bytes: Buffer.from("webp"), jpeg: Buffer.from("jpeg") };
   }
 }
 
-describe("pipeline on the demo copy (fixture mode, no AWS)", () => {
-  test("prepare → read → split → mark each → finish reproduces the recorded result", async () => {
-    const deps = await demoDeps();
-    const ref = { copyId: copyFixture.id, rubricVersion: rubric.version };
+describe("pipeline (no AWS)", () => {
+  test("prepare → read → split → mark each → finish gives a checked result", async () => {
+    const deps = await sampleDeps();
+    const ref = { copyId: sampleCopy.id, rubricVersion: rubric.version };
 
     await prepare(deps, ref, twoPages);
     const prepared = (await deps.store.getCopy(ref.copyId))!;
@@ -63,35 +66,36 @@ describe("pipeline on the demo copy (fixture mode, no AWS)", () => {
     assert.deepEqual((await getTranscript(deps.files, ref.copyId)).words, transcript.words);
 
     const { questionIds } = await split(deps, ref);
-    assert.deepEqual(questionIds, ["q1", "q2", "q3a"]);
-    assert.deepEqual(await deps.store.getAnswers(ref.copyId), answers);
+    // 3(b) has no answer in the script, so a person is asked to look rather than scoring it silently.
+    assert.deepEqual(questionIds, ["q1", "q2", "q3a", "q3b"]);
+    assert.deepEqual((await deps.store.getAnswers(ref.copyId)).slice(0, 3), answers.slice(0, 3));
     assert.equal((await deps.store.getCopy(ref.copyId))!.status, "marking");
 
     for (const questionId of questionIds) await mark(deps, { ...ref, questionId });
 
-    const done = await finish({ ...deps, now: () => new Date(expected.computedAt) }, ref);
+    const done = await finish(deps, ref);
     assert.equal(done.status, "needs_review");
-    // Same instants; Date writes milliseconds ("09:05:30.000Z"), the fixture doesn't.
-    const sameInstants = (r: unknown) => JSON.parse(JSON.stringify(r).replace(/\.000Z"/g, 'Z"'));
-    assert.deepEqual(sameInstants(await deps.store.getResult(ref.copyId)), expected);
+    const result = (await deps.store.getResult(ref.copyId))!;
+    assert.deepEqual([result.total, result.maxTotal, result.flaggedCount], [5, 6, 1]);
+    assert.equal(result.questions.find((q) => q.questionId === "q2")!.feedback, "The unit is missing.");
   });
 
   test("a failure is recorded on the copy in plain words", async () => {
-    const deps = await demoDeps();
+    const deps = await sampleDeps();
     const error = { Error: "ModelReplyError", Cause: JSON.stringify({ errorMessage: "The mark reply failed its checks" }) };
-    await finish(deps, { copyId: copyFixture.id, rubricVersion: 1, error });
-    const copy = (await deps.store.getCopy(copyFixture.id))!;
+    await finish(deps, { copyId: sampleCopy.id, rubricVersion: 1, error });
+    const copy = (await deps.store.getCopy(sampleCopy.id))!;
     assert.equal(copy.status, "failed");
     assert.equal(copy.failReason, "ModelReplyError: The mark reply failed its checks");
   });
 
   test("a copy can't be marked against a rubric that isn't locked", async () => {
-    const deps = await demoDeps();
+    const deps = await sampleDeps();
     const draft = { ...rubric, version: 2, status: "draft" as const };
     delete (draft as Partial<Rubric>).lockedAt;
     await deps.store.putRubric(draft);
-    await read(deps, { copyId: copyFixture.id, rubricVersion: 2 });
-    await assert.rejects(split(deps, { copyId: copyFixture.id, rubricVersion: 2 }), /not locked/);
+    await read(deps, { copyId: sampleCopy.id, rubricVersion: 2 });
+    await assert.rejects(split(deps, { copyId: sampleCopy.id, rubricVersion: 2 }), /not locked/);
   });
 });
 
@@ -159,10 +163,10 @@ test("failReasonOf copes with a cause that isn't JSON", () => {
   assert.equal(failReasonOf(undefined), "Unknown error");
 });
 
-describe("rubric drafting (fixture mode)", () => {
-  test("drafts the demo rubric for any exam, with ids and step totals checked", async () => {
+describe("rubric drafting", () => {
+  test("turns the model's draft into a rubric, with ids and step totals checked", async () => {
     const { draftRubric } = await import("./draft-rubric");
-    const deps = await demoDeps();
+    const deps = await sampleDeps();
     const paperKey = `uploads/${exam.id}/question_paper/p.pdf`;
     await deps.store.putExam({ ...exam, questionPaperKey: paperKey });
     await deps.files.put(paperKey, new TextEncoder().encode("%PDF-1.7"), "application/pdf");

@@ -3,7 +3,7 @@ import { Amplify } from "aws-amplify";
 import { fetchAuthSession, signIn, signOut } from "aws-amplify/auth";
 
 import { ApiCallError, callApi, type ApiResponse, type CallOptions } from "@/lib/api/call";
-import { amplifyConfig, isLive } from "@/lib/config";
+import { amplifyConfig } from "@/lib/config";
 
 import { roleFromClaims } from "./role";
 
@@ -11,7 +11,7 @@ import { roleFromClaims } from "./role";
  * Amplify in the browser. `ssr: true` keeps the sign-in in cookies, so the
  * server renders pages as the same person. Configured once, on first import.
  */
-if (isLive && typeof window !== "undefined") Amplify.configure(amplifyConfig, { ssr: true });
+if (typeof window !== "undefined") Amplify.configure(amplifyConfig, { ssr: true });
 
 /** Calls the API as the signed-in person (forms and buttons). */
 export async function api<N extends EndpointName>(name: N, options: CallOptions<N> = {}): Promise<ApiResponse<N>> {

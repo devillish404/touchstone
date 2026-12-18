@@ -42,7 +42,7 @@ export default async function AgreementPage({ params }: Props) {
           </>
         }
         title="Agreement with you"
-        lede={`How close Touchstone's marks come to the marks you gave on paper. Only the test copies count, chosen before marking, so the number isn't tuned to look good.${data.mode === "fixture" ? " Synthetic in the demo." : ""}`}
+        lede={`How close Touchstone's marks come to the marks you gave on paper. Only the test copies count, chosen before marking, so the number isn't tuned to look good.`}
       />
 
       {report && report.overall.pairs > 0 ? (

@@ -2,31 +2,23 @@
  * Try the PDF → page images step on your own machine (no AWS).
  *
  *   npm run pdf:pages -w api -- path/to/script.pdf      # a PDF you have
- *   npm run pdf:pages -w api -- --demo                  # a synthetic 3-page script
  *
  * Images go to apps/api/.out/<name>/ (gitignored: real scans must never be committed).
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
-import { makeTestPdf } from "../src/pdf/make-test-pdf";
 import { PdfToPagesError, pdfToPages } from "../src/pdf/pdf-to-pages";
 
 const arg = process.argv[2];
 if (!arg) {
-  console.error("Usage: npm run pdf:pages -w api -- <file.pdf> | --demo");
+  console.error("Usage: npm run pdf:pages -w api -- <file.pdf>");
   process.exit(1);
 }
 
 const pdf =
-  arg === "--demo"
-    ? await makeTestPdf([
-        { lines: ["1.  (c) ohm"] },
-        { lines: ["2.  V = IR", "R = V/I = 12/3", "R = 4"] },
-        { lines: ["3(a) Heat produced depends on current", "H = I²Rt"] },
-      ])
-    : readFileSync(resolve(process.env.INIT_CWD ?? process.cwd(), arg));
+  readFileSync(resolve(process.env.INIT_CWD ?? process.cwd(), arg));
 
-const name = arg === "--demo" ? "demo" : basename(arg, ".pdf");
+const name = basename(arg, ".pdf");
 const outDir = resolve(import.meta.dirname, "../.out", name);
 mkdirSync(outDir, { recursive: true });
 

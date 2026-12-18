@@ -8,7 +8,6 @@ import { useId, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { api, problemText, uploadPdf } from "@/lib/auth/client";
-import { isLive } from "@/lib/config";
 
 const MB = 1024 * 1024;
 const sizeLabel = (bytes: number) => (bytes >= MB ? `${(bytes / MB).toFixed(1)}\u00a0MB` : `${Math.max(1, Math.round(bytes / 1024))}\u00a0KB`);
@@ -30,8 +29,8 @@ type Picked = { name: string; size: number };
 
 /**
  * One paper the exam needs: the question paper, or the optional marking scheme.
- * Checked against the upload contract first. Live mode uploads it straight to S3
- * and saves its key on the exam; fixture mode says plainly that nothing was sent.
+ * Checked against the upload contract first. Then it goes straight to S3
+ * and its key is saved on the exam.
  */
 export function PaperUpload({
   examId,
@@ -64,11 +63,6 @@ export function PaperUpload({
     const problem = uploadProblem(file, purpose);
     if (problem) {
       toast.error(problem);
-      return;
-    }
-    if (!isLive) {
-      setPicked({ name: file.name, size: file.size });
-      toast(`${title} checked: ${file.name}`, { description: "Demo: the file stays on your computer." });
       return;
     }
     setBusy(true);
@@ -124,7 +118,7 @@ export function PaperUpload({
                 {fileName}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                {picked && !isLive ? <>Checked · {sizeLabel(picked.size)} · not sent (demo)</> : picked ? <>Uploaded · {sizeLabel(picked.size)}</> : "Uploaded"}
+                {picked ? <>Uploaded · {sizeLabel(picked.size)}</> : "Uploaded"}
               </p>
             </>
           ) : (

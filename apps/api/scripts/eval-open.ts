@@ -48,7 +48,6 @@ for (const [i, [description, answer, expected]] of cases.entries()) {
     content: [],
     schema: ModelMarking,
     promptVersion: "test",
-    fixtureKey: "test",
     validate: (m) => assertCoversSteps(question, m),
   });
   if (result.generatedBy.modelId === "review") throw new Error("The model failed to run");

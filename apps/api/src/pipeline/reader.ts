@@ -7,7 +7,7 @@ import type { Word } from "@touchstone/shared";
  * Textract gives positions, which is what lets the review screen highlight evidence on the scan.
  */
 export interface Reader {
-  readonly source: "textract" | "fixture";
+  readonly source: "textract";
   readPage(page: { index: number; jpeg: Uint8Array }): Promise<Word[]>;
 }
 
@@ -60,16 +60,6 @@ export class TextractReader implements Reader {
         await new Promise((resolve) => setTimeout(resolve, 1100 * 2 ** retry + Math.random() * 800));
       }
     }
-  }
-}
-
-/** Replays a recorded transcript, page by page. */
-export class FixtureReader implements Reader {
-  readonly source = "fixture" as const;
-  constructor(private readonly words: readonly Word[]) {}
-
-  async readPage(page: { index: number }) {
-    return this.words.filter((w) => w.page === page.index);
   }
 }
 

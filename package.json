@@ -13,7 +13,6 @@
     "dev:web": "turbo run dev -F web --",
     "env:generate": "varlock codegen --path ./apps/web/",
     "postinstall": "varlock codegen --path ./apps/web/",
-    "check-fixtures": "npm run check-fixtures -w @touchstone/shared",
     "test": "turbo run test"
   },
   "dependencies": {

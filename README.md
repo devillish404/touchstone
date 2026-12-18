@@ -11,18 +11,18 @@ Built for Winter Hacks (WeMakeDevs x AWS Builder Center), 17–20 Dec 2026.
 | Plan, rules checklist, architecture | ✅ Done ([docs/](docs/)) |
 | Web app scaffold (Next.js + Turborepo + shadcn/ui) | ✅ Builds and type-checks |
 | Landing page (design system: paper, red pen, gold; see [docs/DESIGN.md](docs/DESIGN.md)) | ✅ Done |
-| Sign-in (Cognito): email sign-up with an emailed code, a role chosen once (instructor or student, never both), one-click demo desks | ✅ Works against the deployed API (checked in Chrome and by `npm run live:e2e -w api`) |
-| College model in the contract, v2 (courses with code, term and section hold quizzes and exams; students join a course with its code; English only) | ✅ Schemas, fixture and docs |
-| Web app on the real API (`NEXT_PUBLIC_DATA_MODE=live`): every contract endpoint is called from the screens; fixture mode still runs with no AWS | ✅ Full flow passes 46/46 checks against the deployed stack: course, exam, uploads to S3, rubric draft and lock, join, hand-in, marking, review, release, student report. Instructors can't yet upload a copy for a student (no class list) |
-| Shared contract (Zod schemas: rubric, marks, API) | ✅ Written and checked against a synthetic fixture ([docs/CONTRACT.md](docs/CONTRACT.md)) |
+| Sign-in (Cognito): email sign-up with an emailed code, a role chosen once (instructor or student, never both) | ✅ Works against the deployed API (checked in Chrome and by `npm run live:e2e -w api`) |
+| College model in the contract, v2 (courses with code, term and section hold quizzes and exams; students join a course with its code; English only) | ✅ Schemas and docs |
+| Web app on the real API: every contract endpoint is called from the screens; no mock data | ⏳ Works up to handing in a copy. Marking needs page reading, which is blocked (see below). Instructors can't yet upload a copy for a student (no class list) |
+| Shared contract (Zod schemas: rubric, marks, API) | ✅ Written ([docs/CONTRACT.md](docs/CONTRACT.md)) |
 | PDF → page images (pdf.js, runs locally, 11 tests) | ✅ Works locally; not yet on Lambda |
-| Marking rules in code: quote check, step flags, OR choices, totals | ✅ Works locally (tests rebuild the demo result exactly); not yet on Lambda |
-| Model gateway (Bedrock Converse, Zod-checked replies, one retry, fixture mode) | ✅ Works in fixture mode; a live Claude Sonnet 4.6 call in Sydney passes the smoke test |
-| Marking pipeline steps (PDF → pages → Textract → split → mark each question → total) | ✅ Runs end to end on AWS (Step Functions) in fixture mode |
-| HTTP API (every contract route: courses, exams, rubric, uploads, copies, review, heatmap, agreement, role choice) | ✅ 85 tests; deployed to Sydney (ap-southeast-2) |
-| AWS backend (SAM template: Lambda, Step Functions, S3, DynamoDB, Cognito, HTTP API) | ✅ Deployed and running the marking pipeline on AWS with recorded model outputs (fixture mode) |
+| Marking rules in code: quote check, step flags, OR choices, totals | ✅ Works in tests |
+| Model gateway (Bedrock Converse, Zod-checked replies, one retry) | ✅ Tested; live Claude Sonnet 4.6 calls work in Sydney |
+| Marking pipeline steps (PDF → pages → Textract → split → mark each question → total) | ⏳ Passes in tests. On AWS it stops at reading, because Textract is blocked on our AWS account |
+| HTTP API (every contract route: courses, exams, rubric, uploads, copies, review, heatmap, agreement, role choice) | ✅ Deployed to Sydney (ap-southeast-2) |
+| AWS backend (SAM template: Lambda, Step Functions, S3, DynamoDB, Cognito, HTTP API) | ✅ Deployed, with real model calls |
 | Handwriting reading + step marking on real scans (Bedrock, Textract) | ⏳ Not yet run live: Textract is blocked on our AWS account |
-| Screens: rubric editor, review, student report, class heatmap | ✅ Built, on fixture and live data |
+| Screens: rubric editor, review, student report, class heatmap | ✅ Built |
 | Deployed link (Amplify Hosting) | ⏳ Planned |
 
 ### Classroom pilot (a separate stack, `touchstone-pilot`, also in Sydney)
@@ -34,7 +34,7 @@ Built for Winter Hacks (WeMakeDevs x AWS Builder Center), 17–20 Dec 2026.
 | Rubrics | Textract reads a numbered English paper and solution. Code extracts matching questions and explicit mark allocations. Instructors edit, lock and version the scheme. |
 | Marking | The pilot checks legible objective answers against explicit keys. For short English explanations, DeBERTa suggests marks against each criterion. Instructors confirm them and resolve uncertain readings. Code verifies automatic evidence, limits marks and computes totals. |
 | Reports | Instructors see the mean, lost marks per topic and percentages by criterion. Students see their own released scores, missed criteria and feedback. |
-| Generative models | The Bedrock gateway has fixture tests. The pilot project refused live model access. The deployed model runs inside the Sydney marking Lambda. |
+| Generative models | The Bedrock gateway has unit tests. The pilot project refused live model access. The deployed model runs inside the Sydney marking Lambda. |
 | Validation | Live tests used typed synthetic PDFs. Handwriting accuracy, Indian-language performance and institutional isolation remain unverified. |
 
 ## How the pilot works
@@ -114,11 +114,10 @@ npm run dev:web        # http://localhost:3001
 | `npm run build` | Production build of every package |
 | `npm run check-types` | TypeScript check across the monorepo |
 | `npm test` | Runs every package's tests |
-| `npm run pdf:pages -w api -- <file.pdf>` | Turns a PDF into page images locally (`--demo` for a synthetic one); output in `apps/api/.out/` (gitignored) |
-| `npm run check-fixtures` | Validates `fixtures/` against the contract and re-checks every total |
+| `npm run pdf:pages -w api -- <file.pdf>` | Turns a PDF into page images locally; output in `apps/api/.out/` (gitignored) |
 | `npm run bundle -w api` | Bundles every Lambda into `apps/api/dist/` (esbuild; the PDF Lambdas get Linux arm64 pdf.js and canvas) |
-| `npm run deploy -w api` | Bundles, then `sam deploy` (stack `touchstone-dev`, `ap-southeast-2`, fixture mode by default; see `apps/api/samconfig.toml`) |
-| `npm run model:smoke -w api` | One real Bedrock marking call on the synthetic demo, to check model access |
+| `npm run deploy -w api` | Bundles, then `sam deploy` (stack `touchstone-dev`, `ap-southeast-2`, real model calls; see `apps/api/samconfig.toml`) |
+| `npm run model:smoke -w api` | One real Bedrock marking call on a made-up question, to check model access |
 | `npm run env:generate` | Regenerates typed env variables from `apps/web/.env.schema` (varlock) |
 
 ### Environment variables
@@ -141,7 +140,6 @@ touchstone/
 │   ├── PLAN.md           team plan and work list
 │   ├── RULES.md          hackathon rules checklist
 │   └── architecture.*    diagram (png, svg)
-├── fixtures/             synthetic sample exams (no real data)
 ├── scripts/              repo scripts (diagram generator)
 ├── .agents/skills/       agent skills for the team's AI coding tools
 └── .claude/skills/       the same skills for Claude Code

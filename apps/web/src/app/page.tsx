@@ -8,7 +8,6 @@ import Link from "next/link";
 import { HeroSheet } from "@/components/landing/hero-sheet";
 import { Wordmark } from "@/components/logo";
 import { ModeToggle } from "@/components/mode-toggle";
-import { isLive } from "@/lib/config";
 
 const REPO_URL = "https://github.com/devillish404/touchstone";
 
@@ -105,7 +104,7 @@ function SiteHeader() {
           </a>
           <ModeToggle />
           <Link href="/sign-in" className={cn(buttonVariants({ size: "lg" }), "ml-2 px-4 text-sm")}>
-            Try the demo
+            Sign in
           </Link>
         </nav>
       </div>
@@ -133,7 +132,7 @@ function Hero() {
         </p>
         <div className="mt-10 flex flex-wrap items-center gap-3 animate-rise" style={{ animationDelay: "0.75s" }}>
           <Link href="/sign-in" className={cn(buttonVariants({ size: "lg" }), "group h-12 gap-2 px-6 text-[0.95rem]")}>
-            Open the demo
+            Open your desk
             <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
           </Link>
           <a href="#how" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-12 px-6 text-[0.95rem]")}>
@@ -141,9 +140,7 @@ function Hero() {
           </a>
         </div>
         <p className="mt-6 max-w-md text-sm text-muted-foreground animate-rise" style={{ animationDelay: "0.9s" }}>
-          {isLive
-            ? "Try a shared demo desk on a synthetic exam, or create an account for your own course."
-            : "The demo runs on a synthetic exam. No real student data, no sign-up."}
+          Create an account, then start a course as an instructor or join one with its code.
         </p>
       </div>
 
@@ -202,7 +199,7 @@ function HowItWorks() {
   );
 }
 
-/** One step mark taken apart into its three layers (q2, step 3 of the demo copy). */
+/** One step mark taken apart into its three layers (the worked example in the hero, step 3). */
 function ThreeLayers() {
   return (
     <section className="dark grain relative overflow-hidden bg-background text-foreground [.dark_&]:bg-[oklch(0.125_0.01_258)] [.dark_&]:border-y [.dark_&]:border-gold/15">
@@ -214,7 +211,7 @@ function ThreeLayers() {
             Rubbed against the stone, a mark shows what it&rsquo;s made of.
           </h2>
           <p className="mt-5 leading-relaxed text-foreground/70">
-            A touchstone tests gold by the streak it leaves. Here is one real step from the demo copy, taken apart: what the AI said,
+            A touchstone tests gold by the streak it leaves. Here is one step from the example above, taken apart: what the AI said,
             what code made of it, and where you come in.
           </p>
         </div>
@@ -292,7 +289,7 @@ function ClosingCall() {
           </h2>
           <div className="mt-10 flex flex-wrap gap-3">
             <Link href="/sign-in" className={cn(buttonVariants({ size: "lg" }), "group h-12 gap-2 px-6 text-[0.95rem]")}>
-              Open the demo
+              Open your desk
               <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
             </Link>
           </div>
@@ -307,7 +304,7 @@ function SiteFooter() {
     <footer className="border-t border-border">
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-10 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-8">
         <Wordmark className="text-foreground" />
-        <p>Built for Winter Hacks (WeMakeDevs × AWS). Demo data is synthetic.</p>
+        <p>Built for Winter Hacks (WeMakeDevs × AWS). The copy shown here is an example, not a real student&rsquo;s.</p>
         <a href={REPO_URL} className="underline-offset-4 hover:text-foreground hover:underline">
           Source on GitHub
         </a>

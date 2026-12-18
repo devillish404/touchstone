@@ -95,22 +95,11 @@ export default async function ReviewPage(props: Props) {
                 ? "This copy failed before it was marked."
                 : ["uploaded", "reading", "marking"].includes(row.copy.status)
                   ? "This copy is still being read and marked."
-                  : data.mode === "fixture"
-                    ? "Only Copy 07 has its full marking recorded in the demo."
-                    : "This copy has no marks yet."}
+                  : "This copy has no marks yet."}
             </p>
             <p className="mx-auto mt-3 max-w-lg text-sm text-muted-foreground">
-              {row.copy.failReason ??
-                (row.total !== undefined && data.mode === "fixture"
-                  ? `The class list has this copy at ${marksLabel(row.total)} / ${marksLabel(row.maxTotal ?? 0)}. Its step-by-step marks are synthetic and not recorded.`
-                  : status.hint)}
+              {row.copy.failReason ?? status.hint}
             </p>
-            {copies.some((c) => c.copy.id === "copy-07") && row.copy.id !== "copy-07" ? (
-              <Link href={copyHref(course.id, exam.id, "copy-07")} className="mt-6 inline-flex h-10 items-center gap-2 bg-primary px-4 text-sm font-medium text-primary-foreground outline-none hover:bg-primary/85 focus-visible:ring-2 focus-visible:ring-ring/60">
-                Open Copy 07
-                <ArrowRight className="size-4" aria-hidden="true" />
-              </Link>
-            ) : null}
           </div>
         )}
       </div>

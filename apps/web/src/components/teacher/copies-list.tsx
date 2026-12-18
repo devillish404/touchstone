@@ -9,7 +9,6 @@ import { toast } from "sonner";
 
 import { uploadProblem } from "@/components/teacher/paper-upload";
 import { api, problemText } from "@/lib/auth/client";
-import { isLive } from "@/lib/config";
 import { COPY_GROUPS, COPY_STATUS, groupCounts, marksLabel, type CopyGroup } from "@/lib/copy-status";
 import type { CopySummary } from "@/lib/data";
 import { copyHref } from "@/lib/routes";
@@ -41,9 +40,8 @@ function UploadCopies() {
           const ok = files.length - problems.length;
           if (ok > 0) {
             toast(`${ok} ${ok === 1 ? "copy" : "copies"} checked, not uploaded`, {
-              description: isLive
-                ? "Uploading for a student needs a class roster, which isn't built yet. For now each student hands in their own copy from their desk."
-                : "Demo: the files stay on your computer. Each PDF should start after the front page, so no name or roll number is uploaded.",
+              description:
+                "Uploading for a student needs a class roster, which isn't built yet. For now each student hands in their own copy from their desk.",
             });
           }
         }}
@@ -69,10 +67,6 @@ function RemarkButton({ row, className }: { row: CopySummary; className: string 
       type="button"
       disabled={busy}
       onClick={async () => {
-        if (!isLive) {
-          toast("Re-marking needs the live backend", { description: "The demo shows a synthetic class list for Quiz 1." });
-          return;
-        }
         setBusy(true);
         try {
           await api("remarkCopy", { params: { copyId: row.copy.id } });

@@ -1,14 +1,13 @@
 "use client";
 
 import { CreateCourseRequest, type Term } from "@touchstone/shared";
-import { Check, LoaderCircle } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { Choice, Field, describedBy, fieldErrors, inputClass } from "@/components/forms/field";
 import { api, problemText } from "@/lib/auth/client";
-import { isLive } from "@/lib/config";
 import { TERM_LABEL } from "@/lib/exam-progress";
 import { courseHref } from "@/lib/routes";
 
@@ -16,12 +15,11 @@ const TERMS = (Object.keys(TERM_LABEL) as Term[]).map((value) => ({ value, label
 
 /**
  * New course. The form checks the request against the contract; the API makes the
- * course and its join code. In fixture mode nothing is sent.
+ * course and its join code.
  */
 export function CourseForm() {
   const [term, setTerm] = useState<Term>("semester_1");
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [checked, setChecked] = useState<CreateCourseRequest | null>(null);
   const [busy, setBusy] = useState(false);
   const router = useRouter();
 
@@ -40,27 +38,21 @@ export function CourseForm() {
     if (!parsed.success) {
       const errs = fieldErrors(parsed.error.issues);
       setErrors(errs);
-      setChecked(null);
       const first = Object.keys(errs)[0];
       if (first) document.getElementById(first)?.focus();
       return;
     }
     setErrors({});
-    if (isLive) {
-      setBusy(true);
-      try {
-        const course = await api("createCourse", { body: parsed.data });
-        toast(`${course.code} created`, { description: `Students join with the code ${course.joinCode}.` });
-        router.push(courseHref(course.id));
-        router.refresh();
-      } catch (err) {
-        toast.error("Couldn't create the course", { description: problemText(err) });
-        setBusy(false);
-      }
-      return;
+    setBusy(true);
+    try {
+      const course = await api("createCourse", { body: parsed.data });
+      toast(`${course.code} created`, { description: `Students join with the code ${course.joinCode}.` });
+      router.push(courseHref(course.id));
+      router.refresh();
+    } catch (err) {
+      toast.error("Couldn't create the course", { description: problemText(err) });
+      setBusy(false);
     }
-    setChecked(parsed.data);
-    toast("Course checked", { description: "Demo: nothing was saved." });
   }
 
   return (
@@ -97,19 +89,6 @@ export function CourseForm() {
         </button>
         <p className="text-sm text-muted-foreground">The join code is made for you when the course is created.</p>
       </div>
-
-      {checked ? (
-        <p role="status" className="flex items-start gap-2 border border-border bg-card px-4 py-3 text-sm">
-          <Check className="mt-0.5 size-4 shrink-0 text-redpen" aria-hidden="true" />
-          <span>
-            <span translate="no" className="font-mono">
-              {checked.code}
-            </span>{" "}
-            {checked.title} · {TERM_LABEL[checked.term]} {checked.academicYear}
-            {checked.section ? ` · Section ${checked.section}` : ""} looks right. Demo: nothing was saved.
-          </span>
-        </p>
-      ) : null}
     </form>
   );
 }

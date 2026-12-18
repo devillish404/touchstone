@@ -103,7 +103,6 @@ export async function draftRubric(
         const problems = draftProblems(d);
         if (problems.length > 0) throw new Error(problems.join("; "));
       },
-      fixtureKey: exam.id,
       maxTokens: 4096,
     });
     const draft = Rubric.parse({ ...current, status: "draft", questions: questionsFromDraft(reply.data) });

@@ -9,14 +9,14 @@ Touchstone moved from schools to colleges. This was the one allowed breaking cha
 ## Rules for changing the contract
 
 1. **Change the schema first**, in its own small pull request, before either side uses the change.
-2. **Only add.** New fields are optional. Nothing is renamed or removed, and no meanings change. Stored data and fixtures must stay valid.
+2. **Only add.** New fields are optional. Nothing is renamed or removed, and no meanings change. Stored data must stay valid.
 3. **Nobody redefines these types locally.** Import them from `@touchstone/shared`.
-4. Run `npm run check-fixtures` after any change.
+4. Run `npm run check-types` and `npm test` after any change.
 
 ## The big picture
 
 ```
-User (Cognito: teacher | student; the teacher role is shown as "Instructor"; all mock in the demo)
+User (Cognito: teacher | student; the teacher role is shown as "Instructor")
  │
  Course (owner, code, title, department?, term, academic year, section?, join code)
  ├── CourseEnrolment (student joined with the course's code)
@@ -156,11 +156,7 @@ For real answer books already evaluated by hand, the instructor's paper marks ar
 
 - The only real data is the answer scripts. Every account, name and email is mock data.
 - **Scans start after the cover page**, so no name, roll number or student ID is ever uploaded. Copies are known by a `label` such as "Copy 07".
-- Real scans live only in the private S3 bucket. They are never put in the repo, the video or `fixtures/`.
-
-## Fixtures
-
-`fixtures/<name>/` holds one synthetic exam: `exam.json`, `rubric.json`, `copy.json`, `transcript.json`, `answers.json` and `result.json`. Also `course.json` (the course the exam is in). Optional: `users.json` (mock accounts), `enrolments.json` (who joined the course) and `more-exams.json` (its other exams, with no copies yet). Each file is `{ "schemaVersion": 1, "data": … }`. `npm run check-fixtures` validates them and re-checks every total with the rules above. Fixture mode runs the app on these files with no AWS.
+- Real scans live only in the private S3 bucket. They are never put in the repo or the video.
 
 ## Not in the contract yet
 

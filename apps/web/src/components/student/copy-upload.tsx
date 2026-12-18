@@ -8,14 +8,13 @@ import { toast } from "sonner";
 
 import { uploadProblem } from "@/components/teacher/paper-upload";
 import { api, problemText, uploadPdf } from "@/lib/auth/client";
-import { isLive } from "@/lib/config";
 
 const MB = 1024 * 1024;
 
 /**
  * The student's own copy. The PDF must start AFTER the front page, so no name,
- * roll number or ID is ever uploaded. Checked against the upload contract; live mode
- * uploads it and starts marking, fixture mode sends nothing.
+ * roll number or ID is ever uploaded. Checked against the upload contract,
+ * then uploaded, which starts marking.
  */
 export function CopyUpload({ examId }: { examId: string }) {
   const id = useId();
@@ -24,7 +23,6 @@ export function CopyUpload({ examId }: { examId: string }) {
   const [noName, setNoName] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const chosen = useRef<File | null>(null);
   const router = useRouter();
@@ -38,20 +36,8 @@ export function CopyUpload({ examId }: { examId: string }) {
       return;
     }
     setError(null);
-    setSent(false);
     chosen.current = f;
     setFile({ name: f.name, size: f.size });
-  }
-
-  if (sent && file) {
-    return (
-      <div role="status" className="ruled border border-border px-5 py-10 text-center [--margin:2.5rem] sm:[--margin:4rem]">
-        <p className="font-hand text-2xl text-redpen">Checked. Ready to hand in.</p>
-        <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-          Demo: <span className="font-mono">{file.name}</span> stays on your computer. When the backend is live it is uploaded, read and marked, and you see your marks once your instructor releases them.
-        </p>
-      </div>
-    );
   }
 
   return (
@@ -62,11 +48,6 @@ export function CopyUpload({ examId }: { examId: string }) {
         e.preventDefault();
         if (!file || !chosen.current) return setError("Choose your PDF first.");
         if (!noName) return setError("Check that your PDF has no name, roll number or ID on it.");
-        if (!isLive) {
-          setSent(true);
-          toast("Copy checked", { description: "Demo: nothing was uploaded." });
-          return;
-        }
         setBusy(true);
         setError(null);
         try {

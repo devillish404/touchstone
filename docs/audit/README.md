@@ -4,7 +4,7 @@ In a synthetic test, Touchstone gave a completed answer book **0 out of 6** and 
 
 For 19 December, I would show an instructor marking a two-page electrical sciences quiz in English. Let the instructor find a disputed half mark on the scan, change it, reload the page and release the corrected result. Then show the same mark in the student's report. This gives a school or college a way to judge whether a teacher can explain and correct a grade before a student sees it.
 
-Keep Next.js, the shared TypeScript schemas and the existing AWS services. Spend the next two days connecting them and fixing the decisions that change marks. [The engineering review](engineering.md) links each finding to the code. [The 18 audit cases](grading-cases.mjs) include a working example and the failures below.
+Keep Next.js, the shared TypeScript schemas and the existing AWS services. Spend the next two days connecting them and fixing the decisions that change marks. [The engineering review](engineering.md) links each finding to the code. [The 18 audit cases](https://github.com/devillish404/touchstone/blob/1fc43aa/docs/audit/grading-cases.mjs) include a working example and the failures below.
 
 ## Which branch to use
 

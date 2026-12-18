@@ -1,5 +1,5 @@
 import { labelledAnswers, keyProposal } from "./economy";
-import { ModelFeedback, ModelMarking, ModelSplit, finalStepMarks, type Page, type Rubric } from "@touchstone/shared";
+import { ModelMarking, ModelSplit, finalStepMarks, type Page, type Rubric } from "@touchstone/shared";
 import { getTranscript, keys, putTranscript, type Files } from "../data/files";
 import type { Store } from "../data/store";
 import { computeResult } from "../marking/compute-result";
@@ -7,13 +7,10 @@ import { answerWords, assertCoversSteps, markQuestion } from "../marking/mark-qu
 import type { ContentPart, ModelGateway } from "../model";
 import type { RenderedPage } from "../pdf/pdf-to-pages";
 import {
-  FEEDBACK_PROMPT_VERSION,
-  FEEDBACK_SYSTEM,
   MARK_PROMPT_VERSION,
   MARK_SYSTEM,
   SPLIT_PROMPT_VERSION,
   SPLIT_SYSTEM,
-  feedbackInput,
   markInput,
   splitInput,
 } from "./prompts";
@@ -23,7 +20,7 @@ import { answersFromSplit, splitProblems } from "./split";
 /**
  * The marking pipeline, one function per Step Functions state.
  * Each takes what it needs as arguments (store, files, model, reader), so the
- * whole pipeline runs in tests with in-memory twins and recorded replies.
+ * whole pipeline runs in tests with in-memory twins.
  * Lambda handlers (src/handlers) only wire real AWS clients to these.
  */
 
@@ -86,7 +83,7 @@ export async function read(deps: Pick<PipelineDeps, "store" | "files" | "reader"
   if ((await deps.files.head(keys.transcript(copy.id))) && (await getTranscript(deps.files, copy.id)).words.length) return ref;
   const pages = [];
   for (const page of copy.pages) {
-    const jpeg = deps.reader.source === "fixture" ? new Uint8Array() : await deps.files.get(keys.ocrPage(copy.id, page.index));
+    const jpeg = await deps.files.get(keys.ocrPage(copy.id, page.index));
     pages.push(await deps.reader.readPage({ index: page.index, jpeg }));
   }
   await putTranscript(deps.files, { copyId: copy.id, source: deps.reader.source, words: joinPages(pages), createdAt: iso(deps) });
@@ -100,9 +97,8 @@ export async function split(deps: PipelineDeps, ref: CopyRef): Promise<CopyRef &
   const transcript = await getTranscript(deps.files, copy.id);
 
   if (!transcript.words.length) throw new Error("No readable answers. Check the scan.");
-  const direct = deps.reader.source === "fixture" ? undefined : labelledAnswers(rubric, transcript);
-  let answers = direct;
-  if (!answers && deps.reader.source !== "fixture" && ["review", "nli"].includes(process.env.JUDGMENT ?? "")) {
+  let answers = labelledAnswers(rubric, transcript);
+  if (!answers && ["review", "nli"].includes(process.env.JUDGMENT ?? "")) {
     answers = rubric.questions.map((q, order) => ({ questionId: q.id, order, copyId: copy.id, attempted: true, wordIds: [], text: "" }));
   }
   if (!answers) {
@@ -116,22 +112,19 @@ export async function split(deps: PipelineDeps, ref: CopyRef): Promise<CopyRef &
         const problems = splitProblems(rubric, s);
         if (problems.length > 0) throw new Error(problems.join("; "));
       },
-      fixtureKey: copy.id,
       maxTokens: 4096,
     });
 
     answers = answersFromSplit(rubric, reply.data, transcript).answers;
-    if (deps.reader.source !== "fixture") {
-      // Repeated text must not earn marks on the same evidence twice.
-      const seen = new Set<string>();
-      for (const a of answers) {
-        if (!a.attempted || !a.wordIds.length || a.wordIds.some((id) => seen.has(id))) {
-          a.wordIds = [];
-          a.attempted = true;
-          a.text = "";
-          a.order ??= answers.length;
-        } else for (const id of a.wordIds) seen.add(id);
-      }
+    // Repeated text must not earn marks on the same evidence twice.
+    const seen = new Set<string>();
+    for (const a of answers) {
+      if (!a.attempted || !a.wordIds.length || a.wordIds.some((id) => seen.has(id))) {
+        a.wordIds = [];
+        a.attempted = true;
+        a.text = "";
+        a.order ??= answers.length;
+      } else for (const id of a.wordIds) seen.add(id);
     }
   }
   await deps.store.putAnswers(copy.id, answers);
@@ -145,10 +138,8 @@ export async function mark(deps: PipelineDeps, input: CopyRef & { questionId: st
   const rubric = await loadRubric(deps, copy.examId, input.rubricVersion);
   const question = rubric.questions.find((q) => q.id === input.questionId);
   if (!question) throw new Error(`Question ${input.questionId} is not in rubric v${rubric.version}`);
-  if (deps.reader.source !== "fixture") {
-    const previous = await deps.store.getQuestionMarks(copy.id, question.id);
-    if (previous?.rubricVersion === rubric.version) return { questionId: question.id, steps: previous.steps.length };
-  }
+  const previous = await deps.store.getQuestionMarks(copy.id, question.id);
+  if (previous?.rubricVersion === rubric.version) return { questionId: question.id, steps: previous.steps.length };
   const answer = (await deps.store.getAnswers(copy.id)).find((a) => a.questionId === question.id);
   if (!answer?.attempted) throw new Error(`Question ${question.number} was not attempted`);
   const transcript = await getTranscript(deps.files, copy.id);
@@ -166,15 +157,13 @@ export async function mark(deps: PipelineDeps, input: CopyRef & { questionId: st
       reason: words.length ? "Instructor judgement required." : "No reliable answer span. Review the scan before awarding marks.",
     })),
   };
-  const local = !words.length ? manual : (keyed ?? (deps.reader.source !== "fixture" && process.env.JUDGMENT === "review" ? manual : undefined));
+  const local = !words.length ? manual : (keyed ?? (process.env.JUDGMENT === "review" ? manual : undefined));
   const visual = question.steps.some((s) => s.kind === "diagram" || s.kind === "formula") || words.some((w) => w.confidence < 0.85);
   const pageIndexes = process.env.JUDGMENT !== "nli" && visual && !local ? [...new Set(words.map((w) => w.page))].slice(0, MAX_IMAGES_PER_QUESTION) : [];
   const images: ContentPart[] = [];
-  if (deps.reader.source !== "fixture") {
-    for (const i of pageIndexes) {
-      const page = copy.pages.find((p) => p.index === i);
-      if (page) images.push({ type: "image", format: "webp", bytes: await deps.files.get(page.imageKey) });
-    }
+  for (const i of pageIndexes) {
+    const page = copy.pages.find((p) => p.index === i);
+    if (page) images.push({ type: "image", format: "webp", bytes: await deps.files.get(page.imageKey) });
   }
 
   const reply = local
@@ -187,46 +176,20 @@ export async function mark(deps: PipelineDeps, input: CopyRef & { questionId: st
         content: [...images, { type: "text", text: markInput(question, answer, words.map((w) => w.text).join(" ")) }],
         schema: ModelMarking,
         validate: (m) => assertCoversSteps(question, m),
-        fixtureKey: `${copy.id}/${question.id}`,
         maxTokens: 4000,
       });
 
   const steps = markQuestion({ question, answer, transcript, marking: reply.data, generatedBy: reply.generatedBy, words });
 
-  // Feedback only where marks were lost. Code decides that; the model only words it.
+  // Feedback only where marks were lost, from the reasons given for those steps.
   const got = steps.reduce((sum, s) => sum + finalStepMarks(s), 0);
   let feedback: string | undefined;
-  if (got < question.maxMarks && deps.reader.source !== "fixture") {
-    if (local !== manual)
-      feedback = steps
-        .filter((s, i) => s.marks < question.steps[i]!.marks)
-        .map((s) => s.proposal.reason)
-        .join(" ")
-        .slice(0, 1000);
-  } else if (got < question.maxMarks) {
-    const fb = await deps.gateway.run({
-      task: "feedback",
-      promptVersion: FEEDBACK_PROMPT_VERSION,
-      system: FEEDBACK_SYSTEM,
-      content: [
-        {
-          type: "text",
-          text: feedbackInput(
-            question,
-            question.steps.map((s, i) => ({
-              description: s.description,
-              worth: s.marks,
-              got: steps[i]!.marks,
-              reason: steps[i]!.proposal.reason,
-            })),
-          ),
-        },
-      ],
-      schema: ModelFeedback,
-      fixtureKey: `${copy.id}/${question.id}`,
-      maxTokens: 400,
-    });
-    feedback = fb.data.feedback;
+  if (got < question.maxMarks && local !== manual) {
+    feedback = steps
+      .filter((s, i) => s.marks < question.steps[i]!.marks)
+      .map((s) => s.proposal.reason)
+      .join(" ")
+      .slice(0, 1000);
   }
 
   await deps.store.putQuestionMarks(copy.id, {

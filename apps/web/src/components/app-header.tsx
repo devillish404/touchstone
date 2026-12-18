@@ -5,7 +5,6 @@ import Link from "next/link";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { LogoMark } from "@/components/logo";
 import { ModeToggle } from "@/components/mode-toggle";
-import { isLive } from "@/lib/config";
 
 const ROLE = {
   teacher: { label: "Instructor desk", home: "/instructor", className: "text-redpen border-redpen/40" },
@@ -33,12 +32,6 @@ export function AppHeader({ role }: { role: keyof typeof ROLE }) {
         </Link>
 
         <div className="ml-auto flex items-center gap-1">
-          {isLive ? null : (
-            <span className="mr-2 hidden items-center gap-1.5 font-mono text-[0.6rem] tracking-[0.14em] text-muted-foreground uppercase sm:inline-flex">
-              <span aria-hidden="true" className="size-1.5 bg-gold" />
-              Demo data
-            </span>
-          )}
           <ModeToggle />
           <SignOutButton />
         </div>

@@ -10,7 +10,7 @@ import { serverIdToken } from "@/lib/auth/server";
 import type { DataSource } from "./source";
 
 /**
- * Live mode: every screen's data comes from the HTTP API, called as the
+ * Every screen's data comes from the HTTP API, called as the
  * signed-in person (their ID token from the Amplify cookies). Replies are
  * checked against the contract in callApi. Nothing is computed here.
  */
@@ -40,7 +40,6 @@ async function maybe<T>(load: Promise<T>): Promise<T | undefined> {
 }
 
 export const liveSource: DataSource = {
-  mode: "live",
 
   /** The signed-in person. A desk opened with the other role sends them to their own. */
   async me(role) {

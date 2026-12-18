@@ -1,14 +1,11 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 
 import { AuthShell } from "@/components/auth/auth-shell";
 import { SignUpForm } from "@/components/auth/sign-up-form";
-import { isLive } from "@/lib/config";
 
 export const metadata: Metadata = { title: "Create an account" };
 
 export default async function SignUpPage({ searchParams }: { searchParams: Promise<{ confirm?: string }> }) {
-  if (!isLive) redirect("/sign-in"); // fixture mode has only the shared demo desks
   const { confirm } = await searchParams;
 
   return (

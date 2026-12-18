@@ -178,7 +178,7 @@ async function main() {
   r = await call(t.token, "draftRubric", { examId: exam.id });
   check(r.status === 200 && r.body.status === "drafting", "rubric drafting started", r.body);
   const drafted = await waitFor(
-    "AI draft arrives (fixture mode)",
+    "AI draft arrives",
     async () => (await call(t.token, "getRubric", { examId: exam.id })).body,
     (b) => b?.status === "draft" || b?.status === "failed",
   );
@@ -230,7 +230,7 @@ async function main() {
   if (WEB) {
     section("Web app pages, server-rendered as each person");
     await page(undefined, "/instructor", (_h, res) => res.headers.get("location")?.includes("/sign-in") ?? false, "signed out → sign-in");
-    await page(undefined, "/sign-in", (h) => h.includes("Whose desk is this?") && h.includes("Or try a demo desk"), "sign-in page with the demo desks (the email form renders in the browser)");
+    await page(undefined, "/sign-in", (h) => h.includes("Whose desk is this?"), "sign-in page (the email form renders in the browser)");
     await page(undefined, "/sign-up", (h) => h.includes("Get a desk of your own"), "sign-up page");
     await page(t.cookie, "/instructor", (h) => h.includes("E2E101"), "instructor desk lists the course");
     await page(t.cookie, `/instructor/courses/${course.id}`, (h) => h.includes(course.joinCode), "course page shows the join code");

@@ -153,7 +153,7 @@ export default function Classroom() {
               Sign out
             </button>
           ) : (
-            <Link href="/sign-in">Explore demo</Link>
+            <Link href="/sign-in">Open your desk</Link>
           )}
         </div>
       </header>
@@ -171,7 +171,7 @@ export default function Classroom() {
           <div className="login">
             <p className="eyebrow">Private classroom</p>
             <h1>Sign in to your course</h1>
-            <p>Use the account issued for the pilot. The demo has a separate set of sample papers.</p>
+            <p>Use the account issued for the pilot.</p>
             <form onSubmit={submit(async (d) => home(await signIn(value(d, "email"), String(d.get("password")))))}>
               <label>
                 Email

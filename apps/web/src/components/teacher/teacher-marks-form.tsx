@@ -8,7 +8,6 @@ import { toast } from "sonner";
 
 import { Choice, inputClass } from "@/components/forms/field";
 import { api, problemText } from "@/lib/auth/client";
-import { isLive } from "@/lib/config";
 
 type Q = { id: string; number: string; maxMarks: number };
 
@@ -44,10 +43,6 @@ export function TeacherMarksForm({ copies, questions }: { copies: { id: string; 
     setError(null);
     const copyId = String(f.get("copy") ?? "");
     const label = copies.find((c) => c.id === copyId)?.label ?? "the copy";
-    if (!isLive) {
-      toast(`Marks for ${label} checked`, { description: "Demo: not saved. The API stores them and recomputes agreement." });
-      return;
-    }
     setBusy(true);
     try {
       await api("saveTeacherMarks", { params: { copyId }, body: parsed.data });

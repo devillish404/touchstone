@@ -5,8 +5,8 @@ import { cn } from "@touchstone/ui/lib/utils";
 import { useEffect, useRef } from "react";
 
 /**
- * The student's pages. With page images (live mode) the words the evidence points
- * at are boxed in gold on the scan. Without them (the demo), each page is rebuilt
+ * The student's pages. With page images, the words the evidence points
+ * at are boxed in gold on the scan. Without them, each page is rebuilt
  * on ruled paper from what the reader read, word by word, on the line it was found.
  */
 export function CopyPages({ detail, highlight }: { detail: CopyDetail; highlight: ReadonlySet<string> }) {

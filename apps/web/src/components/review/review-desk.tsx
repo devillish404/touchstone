@@ -8,7 +8,6 @@ import { useId, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { api, problemText } from "@/lib/auth/client";
-import { isLive } from "@/lib/config";
 
 import { CopyPages } from "@/components/review/copy-pages";
 import { marksLabel } from "@/lib/copy-status";
@@ -32,14 +31,10 @@ export function ReviewDesk({ detail, rubric }: { detail: CopyDetail; rubric: Rub
   const [decisions, setDecisions] = useState<Record<string, Decided>>({});
   const router = useRouter();
 
-  /** Shows the decision at once; live mode then saves it, and the page re-renders with the API's new total. */
+  /** Shows the decision at once; then saves it, and the page re-renders with the API's new total. */
   async function decide(stepId: string, d: ReviewDecision) {
     setDecisions((all) => ({ ...all, [stepId]: { ...d, local: true } }));
     const done = d.action === "approve" ? "Mark approved" : "Mark changed";
-    if (!isLive) {
-      toast(done, { description: "Demo: not saved. The API records it and recomputes the total." });
-      return;
-    }
     try {
       const updated = await api("reviewStep", { params: { copyId: detail.copy.id, stepId }, body: d });
       toast(done, { description: `Total now ${marksLabel(updated.total)} of ${marksLabel(updated.maxTotal)}.` });
@@ -264,9 +259,6 @@ function StepCard({
                 <>Changed to {handMarks(review.marks ?? 0)}</>
               )}
               {review.note ? <span className="block text-base">“{review.note}”</span> : null}
-              {"local" in review && !isLive ? (
-                <span className="block font-sans text-xs text-muted-foreground">Demo: kept on this screen only. The API saves it and recomputes the total.</span>
-              ) : null}
             </dd>
           </>
         ) : null}

@@ -118,7 +118,7 @@ No resources were deployed. I did not call Cognito, S3, Textract or Bedrock on t
 
 ### Repeat the checks
 
-Run these commands from a version 2 checkout containing the [audit cases](grading-cases.mjs). The default branch lacks the API at the reviewed commit. In the fresh clone, `git switch --detach 16a1819` selects the audited snapshot for inspection. The untracked audit files stay in place. Use `git switch main` afterwards. If the audit files are separate, place the script at `docs/audit/grading-cases.mjs` in the version 2 checkout.
+Run these commands from a version 2 checkout containing the [audit cases](https://github.com/devillish404/touchstone/blob/1fc43aa/docs/audit/grading-cases.mjs). The default branch lacks the API at the reviewed commit. In the fresh clone, `git switch --detach 16a1819` selects the audited snapshot for inspection. The untracked audit files stay in place. Use `git switch main` afterwards. If the audit files are separate, place the script at `docs/audit/grading-cases.mjs` in the version 2 checkout.
 
 ```sh
 npm ci

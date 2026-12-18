@@ -47,7 +47,7 @@ export function deskCounts(exams: ExamRow[]) {
   };
 }
 
-/** "Quiz 1 (demo, synthetic)" → { name: "Quiz 1", note: "demo, synthetic" } */
+/** "Quiz 1 (make-up)" → { name: "Quiz 1", note: "make-up" } */
 export function splitTitle(title: string) {
   const note = title.match(/\((.*)\)$/)?.[1];
   return { name: title.replace(/\s*\((.*)\)$/, ""), note };

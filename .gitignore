@@ -65,7 +65,6 @@ samconfig.local.toml
 # Real student scans and answer data never go in the repo
 data/private/
 *.pdf
-!fixtures/**/*.pdf
 
 # Local output of api scripts (may contain real scans: never commit)
 apps/api/.out/

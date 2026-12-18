@@ -5,7 +5,7 @@ import { cn } from "@touchstone/ui/lib/utils";
 import { useEffect, useState } from "react";
 
 /**
- * The hero: Q2 of the synthetic demo copy (fixtures/demo) being marked.
+ * The hero: a made-up worked example, one answer being marked.
  * The student's lines write themselves in blue, then the red pen ticks each
  * step, the gold highlighter marks the quoted evidence, and the total adds up
  * as each tick lands. Plain CSS keyframes; the total uses VengeanceUI's
@@ -77,7 +77,7 @@ export function HeroSheet({ className }: { className?: string }) {
     <figure
       className={cn("relative animate-rise", className)}
       style={delay(T.sheet)}
-      aria-label="Question 2 of a demo copy, marked step by step: 2.5 out of 3, the unit is missing."
+      aria-label="Question 2 of an example copy, marked step by step: 2.5 out of 3, the unit is missing."
     >
       {/* A second sheet peeking out underneath: the rest of the class's pile. */}
       <div aria-hidden="true" className="absolute inset-0 translate-x-3 translate-y-3 rotate-[1.6deg] border border-border bg-paper-deep shadow-sm dark:bg-[oklch(0.19_0.012_258)]" />

@@ -6,7 +6,7 @@ import { StudentReport } from "@/components/student/report";
 import { PageHead } from "@/components/teacher/page-head";
 import { marksLabel } from "@/lib/copy-status";
 import { data } from "@/lib/data";
-import { loadStudentDesk, studentCopyHref, studentCourseHref, studentStatus, studentUploadHref } from "@/lib/student-desk";
+import { loadStudentDesk, studentCourseHref, studentStatus, studentUploadHref } from "@/lib/student-desk";
 import { splitTitle } from "@/lib/teacher-desk";
 
 type Props = PageProps<"/student/copies/[copyId]">;
@@ -29,9 +29,8 @@ export default async function StudentCopyPage(props: Props) {
   const found = await load(props);
   if (!found) notFound();
   const { course, exam, copy } = found;
-  const preview = data.mode === "fixture" && (await props.searchParams).preview === "1";
-  // Students see results only after release. The API enforces it; the demo can preview.
-  const detail = exam.resultsReleased || preview ? await data.getCopy(copy.copy.id) : undefined;
+  // Students see results only after release. The API enforces it too.
+  const detail = exam.resultsReleased ? await data.getCopy(copy.copy.id) : undefined;
   const result = detail?.result;
   const name = splitTitle(exam.title).name;
 
@@ -65,12 +64,6 @@ export default async function StudentCopyPage(props: Props) {
         }
       />
 
-      {preview && !exam.resultsReleased ? (
-        <p className="mt-8 border border-gold-deep/60 bg-highlight/40 px-4 py-2.5 text-sm dark:border-gold/50">
-          Demo preview: your instructor hasn&rsquo;t released results yet. This is what you&rsquo;ll see once they do.
-        </p>
-      ) : null}
-
       <div className="mt-10">
         {detail && result ? (
           <StudentReport detail={detail} />
@@ -89,11 +82,6 @@ export default async function StudentCopyPage(props: Props) {
                 <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
                   You&rsquo;ll see every mark here, with the words from your answer that earned it, once your instructor releases results.
                 </p>
-                {data.mode === "fixture" ? (
-                  <Link href={`${studentCopyHref(copy.copy.id)}?preview=1`} className="mt-6 inline-flex h-10 items-center border border-border px-4 text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/60">
-                    Preview a released report (demo)
-                  </Link>
-                ) : null}
               </>
             )}
           </div>

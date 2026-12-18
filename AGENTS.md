@@ -19,7 +19,7 @@ Touchstone evaluates handwritten **college** answer books (English; quizzes, mid
 2. **No business logic in Next.js.** No API routes or server actions with app logic. The web app calls API Gateway → Lambda.
 3. **Contract first.** Change the Zod schema in `packages/shared` before changing what the web app or the api sends. Both sides import from it, and nobody redefines its types locally.
 4. **All AI calls go through the model gateway** (one module, Bedrock Converse API). Model output is checked with Zod and never trusted unchecked.
-5. **Fixture mode must keep working.** The app runs with no AWS on recorded outputs.
+5. **No mock data in the app.** Screens show what the API returns, or an empty state. Unit tests use the small sample in `apps/api/src/testing`, which the app and the Lambdas never import.
 
 ## Design (every web screen)
 - **Follow [docs/DESIGN.md](docs/DESIGN.md)**: the "examiner's desk" look (paper, blue ink, red pen, gold proof; dark = the touchstone). The landing page is the reference.
@@ -28,7 +28,7 @@ Touchstone evaluates handwritten **college** answer books (English; quizzes, mid
 - Check light + dark, desktop + mobile, and run the `web-design-guidelines` skill before showing a page. Each page is shown to the human and approved before it is committed.
 
 ## Privacy (hard rules)
-- Answer books are real students' data. **Never** commit real scans, student names, roll numbers, student IDs or college names. Only synthetic samples go in `fixtures/`.
+- Answer books are real students' data. **Never** commit real scans, student names, roll numbers, student IDs or college names. Tests use made-up answers only.
 - Never commit `.env` files, AWS keys or tokens. Never print secrets in logs or chat.
 - Never create or ask for AWS root access keys. Humans run AWS login themselves.
 

@@ -1,22 +1,19 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { z } from "zod";
 import {
-  Answer,
   Result,
-  Rubric,
   StepMark,
-  Transcript,
+  type Answer,
   type GeneratedBy,
   type ModelProposal,
   type Step,
   type Word,
 } from "@touchstone/shared";
-import { loadFixture } from "../fixtures";
+import { answers as sampleAnswers, markSample, rubric } from "../testing/sample";
 import { checkStep } from "./check-step";
 import { computeResult } from "./compute-result";
 import { findQuote, normalise } from "./find-quote";
-import { MarkingMismatchError, markQuestion } from "./mark-question";
+import { MarkingMismatchError } from "./mark-question";
 
 const words = (text: string, confidence = 0.95): Word[] =>
   text.split(/\s+/).map((t, i) => ({ id: `w${i}`, page: 0, line: 0, text: t, confidence }));
@@ -159,56 +156,33 @@ describe("checkStep", () => {
   });
 });
 
-describe("demo fixture", () => {
-  const rubric = loadFixture("demo", "rubric.json", Rubric);
-  const transcript = loadFixture("demo", "transcript.json", Transcript);
-  const answers = loadFixture("demo", "answers.json", z.array(Answer));
-  const expected = loadFixture("demo", "result.json", Result);
-
-  const feedback = Object.fromEntries(expected.questions.flatMap((q) => (q.feedback ? [[q.questionId, q.feedback]] : [])));
-
-  // Re-run every decision from the recorded AI proposals alone.
-  const rebuild = (tamper?: (proposals: ModelProposal[], qid: string) => ModelProposal[]) => {
-    const stepMarks: Record<string, StepMark[]> = {};
-    for (const qr of expected.questions) {
-      if (!qr.attempted) continue;
-      let proposals = qr.steps.map((s) => s.proposal);
-      if (tamper) proposals = tamper(proposals, qr.questionId);
-      stepMarks[qr.questionId] = markQuestion({
-        question: rubric.questions.find((q) => q.id === qr.questionId)!,
-        answer: answers.find((a) => a.questionId === qr.questionId)!,
-        transcript,
-        marking: { proposals },
-        generatedBy: qr.steps[0]!.generatedBy,
-      });
-    }
-    return computeResult({ copyId: expected.copyId, rubric, answers, stepMarks, feedback, computedAt: expected.computedAt });
-  };
-
-  test("code reproduces the recorded result exactly", () => {
-    assert.deepEqual(Result.parse(rebuild()), expected);
+describe("a whole copy", () => {
+  test("code checks each proposal and adds up the total", () => {
+    const r = Result.parse(markSample());
+    assert.deepEqual(r.questions.map((q) => q.marks), [1, 2.5, 1.5, 0]);
+    assert.deepEqual([r.total, r.maxTotal, r.flaggedCount], [5, 6, 1]);
+    assert.deepEqual(r.questions[2]!.steps[0]!.flags, ["uncertain", "hard_to_read"]);
+    assert.deepEqual(r.questions[1]!.steps[0]!.check.wordIds, ["p0-w3", "p0-w4", "p0-w5"]);
   });
 
   test("a teacher override changes the total and clears the flag", () => {
-    const base = rebuild();
+    const base = markSample();
     const q3a = base.questions.find((q) => q.questionId === "q3a")!;
     const flagged = q3a.steps.find((s) => s.flags.length > 0)!;
     const reviewed = { ...flagged, review: { action: "override" as const, marks: 1, by: "t1", at: "2026-12-18T10:00:00Z" } };
     const stepMarks = Object.fromEntries(base.questions.filter((q) => q.attempted).map((q) => [q.questionId, q.steps]));
     stepMarks.q3a = q3a.steps.map((s) => (s.stepId === flagged.stepId ? reviewed : s));
-    const after = computeResult({ copyId: base.copyId, rubric, answers, stepMarks, computedAt: base.computedAt });
+    const after = computeResult({ copyId: base.copyId, rubric, answers: sampleAnswers, stepMarks, computedAt: base.computedAt });
     assert.equal(after.total, base.total + 0.5);
     assert.equal(after.flaggedCount, 0);
   });
 
   test("a model reply that skips a step is rejected, not scored as zero", () => {
-    assert.throws(() => rebuild((ps, qid) => (qid === "q2" ? ps.slice(1) : ps)), MarkingMismatchError);
+    assert.throws(() => markSample((ps, qid) => (qid === "q2" ? ps.slice(1) : ps)), MarkingMismatchError);
   });
 });
 
 describe("OR choices (questions 3(a) / 3(b))", () => {
-  const rubric = loadFixture("demo", "rubric.json", Rubric);
-
   /** Marks every step of a question: full marks on region evidence (kept, flagged), or nothing. */
   const markAll = (qid: string, full: boolean) =>
     rubric.questions

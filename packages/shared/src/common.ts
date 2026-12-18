@@ -4,11 +4,11 @@ import { z } from "zod";
  * Building blocks used by every other schema.
  *
  * Contract rule: changes here only ADD. New fields are optional, nothing is
- * renamed or removed, so stored data and fixtures stay valid.
+ * renamed or removed, so stored data stays valid.
  */
 
 /**
- * Bumped only if a breaking change is ever unavoidable. Fixture files carry it.
+ * Bumped only if a breaking change is ever unavoidable.
  * v2 (17 Dec 2026): Touchstone moved from schools to colleges. Courses replace
  * class levels and the fixed subject list; papers are English only.
  */

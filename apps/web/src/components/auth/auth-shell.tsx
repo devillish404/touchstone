@@ -74,17 +74,6 @@ export function AuthShell({
   );
 }
 
-/** A thin rule with a word in the middle ("or"). */
-export function RuleWithWord({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex items-center gap-3 font-mono text-[0.62rem] tracking-[0.18em] text-muted-foreground uppercase">
-      <span aria-hidden="true" className="h-px flex-1 border-t border-dashed border-border" />
-      {children}
-      <span aria-hidden="true" className="h-px flex-1 border-t border-dashed border-border" />
-    </div>
-  );
-}
-
 /** The one dark button the sign-in forms use. */
 export const submitClass =
   "inline-flex h-11 items-center justify-center gap-2 bg-primary px-5 text-sm font-medium text-primary-foreground outline-none transition-colors hover:bg-primary/85 focus-visible:ring-2 focus-visible:ring-ring/60 disabled:pointer-events-none disabled:opacity-60";

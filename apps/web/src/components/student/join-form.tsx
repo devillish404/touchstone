@@ -8,9 +8,8 @@ import { toast } from "sonner";
 
 import { ApiCallError } from "@/lib/api/call";
 import { api, problemText } from "@/lib/auth/client";
-import { isLive } from "@/lib/config";
 
-/** Join a course with the six-character code the instructor reads out. Checked against the contract, then sent (live mode). */
+/** Join a course with the six-character code the instructor reads out. Checked against the contract, then sent. */
 export function JoinForm({ joined }: { joined: { code: string; joinCode: string }[] }) {
   const id = useId();
   const [value, setValue] = useState("");
@@ -32,10 +31,6 @@ export function JoinForm({ joined }: { joined: { code: string; joinCode: string 
       return;
     }
     setError(null);
-    if (!isLive) {
-      toast("Code checked", { description: "Demo: you can only join the demo course." });
-      return;
-    }
     setBusy(true);
     try {
       const course = await api("joinCourse", { body: parsed.data });

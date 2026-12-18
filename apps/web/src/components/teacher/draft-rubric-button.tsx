@@ -6,7 +6,6 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { api, problemText } from "@/lib/auth/client";
-import { isLive } from "@/lib/config";
 
 /** Asks the AI to draft the rubric from the question paper. The page then shows "drafting" until it's ready. */
 export function DraftRubricButton({ examId, retry = false }: { examId: string; retry?: boolean }) {
@@ -18,10 +17,6 @@ export function DraftRubricButton({ examId, retry = false }: { examId: string; r
       type="button"
       disabled={busy}
       onClick={async () => {
-        if (!isLive) {
-          toast("Drafting needs the live backend", { description: "Quiz 1 in the demo already has a locked rubric to explore." });
-          return;
-        }
         setBusy(true);
         try {
           await api("draftRubric", { params: { examId } });

@@ -36,7 +36,7 @@ The pilot reuses a nonempty transcript on regrading. It skips completed question
 
 ## Deployment
 
-The `touchstone-client` HTTP API forwards browser requests over a private network link to Next.js on the `touchstone-web` EC2 instance. The `touchstone-pilot` stack runs Cognito, a separate HTTP API, Lambda, Step Functions, DynamoDB and private S3 storage in ap-southeast-2. The public client uses the stack outputs ApiUrl and WebClientId as NEXT_PUBLIC_CLASS_API and NEXT_PUBLIC_CLASS_CLIENT at build time. The fixture demo runs without these values.
+The `touchstone-client` HTTP API forwards browser requests over a private network link to Next.js on the `touchstone-web` EC2 instance. The `touchstone-pilot` stack runs Cognito, a separate HTTP API, Lambda, Step Functions, DynamoDB and private S3 storage in ap-southeast-2. The public client uses the stack outputs ApiUrl and WebClientId as NEXT_PUBLIC_CLASS_API and NEXT_PUBLIC_CLASS_CLIENT at build time.
 
 For a custom domain, map the new hostname to the web HTTP API. Add its exact HTTPS origin to WebOrigins on the backend stack for both API requests and signed uploads. Keep the original origin until sign-in and PDF upload both work. DNS alone does not change the allowed browser origins.
 

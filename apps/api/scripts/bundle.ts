@@ -17,7 +17,6 @@ import { build } from "esbuild";
 
 const root = resolve(import.meta.dirname, "..");
 const dist = join(root, "dist");
-const fixtures = resolve(root, "../../fixtures/demo");
 const require = createRequire(import.meta.url);
 
 /** Function folder → [source module, exported handler]. Must match CodeUri in template.yaml. */
@@ -53,7 +52,6 @@ export async function bundleOne(name: string, src: string, exported: string, out
     banner: { js: 'import { createRequire as __cr } from "node:module"; const require = __cr(import.meta.url);' },
     logLevel: "warning",
   });
-  cpSync(fixtures, join(out, "fixtures", "demo"), { recursive: true });
 
   if (name === "mark") {
     const runtime = resolve(require.resolve("onnxruntime-node"), "../..");

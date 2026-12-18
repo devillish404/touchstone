@@ -1,25 +1,30 @@
 /**
- * One real Bedrock call through the gateway, on the synthetic demo (question 2).
+ * One real Bedrock call through the gateway, on one made-up question.
  * Proves model access, credentials and structured output work. Costs a fraction of a cent.
  *
  *   npm run model:smoke -w api                        # default model
  *   npm run model:smoke -w api -- apac.amazon.nova-pro-v1:0
  *
- * Uses your AWS login (run `aws login` first). No student data: fixtures only.
+ * Uses your AWS login (run `aws login` first). No student data.
  */
-import { z } from "zod";
-import { Answer, ModelMarking, Rubric } from "@touchstone/shared";
-import { loadFixture } from "../src/fixtures";
+import { ModelMarking, type Question } from "@touchstone/shared";
 import { assertCoversSteps } from "../src/marking/mark-question";
 import { DEFAULT_MODEL_ID, createGateway } from "../src/model";
 
 const modelId = process.argv[2] ?? DEFAULT_MODEL_ID;
-const rubric = loadFixture("demo", "rubric.json", Rubric);
-const answers = loadFixture("demo", "answers.json", z.array(Answer));
-const question = rubric.questions.find((q) => q.id === "q2")!;
-const answer = answers.find((a) => a.questionId === "q2")!;
+const step = (id: string, kind: "formula" | "answer", description: string) => ({ id, kind, description, marks: 1, acceptable: [], partialAllowed: true, source: "teacher" as const });
+const question: Question = {
+  id: "q1",
+  number: "1",
+  kind: "numerical",
+  text: "12 V drives 3 A through a resistor. Find its resistance.",
+  topic: "Ohm's law",
+  maxMarks: 2,
+  steps: [step("q1-s1", "formula", "Writes V = IR"), step("q1-s2", "answer", "R = 4 ohm, with the unit")],
+};
+const answer = "V = IR, R = 12/3, R = 4";
 
-const gateway = createGateway({ ...process.env, MODEL_MODE: "bedrock", MODEL_ID: modelId }, () => () => undefined);
+const gateway = createGateway({ ...process.env, MODEL_MODE: "bedrock", MODEL_ID: modelId });
 const started = Date.now();
 const reply = await gateway.run({
   task: "mark",
@@ -30,12 +35,11 @@ const reply = await gateway.run({
   content: [
     {
       type: "text",
-      text: JSON.stringify({ question: { number: question.number, text: question.text, steps: question.steps }, answer: answer.text }),
+      text: JSON.stringify({ question: { number: question.number, text: question.text, steps: question.steps }, answer }),
     },
   ],
   schema: ModelMarking,
   validate: (m) => assertCoversSteps(question, m),
-  fixtureKey: "smoke",
   maxTokens: 1500,
 });
 

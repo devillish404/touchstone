@@ -9,11 +9,10 @@ import type { GeneratedBy, Question, Word } from "@touchstone/shared";
  * sent back to the model once with the problem; if it fails again the call
  * throws ModelReplyError and nothing from it is used.
  *
- * Implementations include local entailment, Bedrock and fixtures (recorded replies,
- * no AWS). Callers never know which one they have.
+ * Implementations: local entailment and Bedrock. Callers never know which one they have.
  */
 
-export const ModelTask = z.enum(["mark", "draft_rubric", "split", "transcribe", "feedback"]);
+export const ModelTask = z.enum(["mark", "draft_rubric", "split", "transcribe"]);
 export type ModelTask = z.infer<typeof ModelTask>;
 
 export type ContentPart =
@@ -31,8 +30,6 @@ export interface ModelRequest<S extends z.ZodType> {
   schema: S;
   /** Extra checks the schema can't express. Throw an Error with a plain message to reject the reply. */
   validate?: (data: z.infer<S>) => void;
-  /** Finds the recorded reply in fixture mode, e.g. "copy-07/q2". */
-  fixtureKey: string;
   /** Upper bound on the reply length. */
   maxTokens?: number;
 }

@@ -25,7 +25,7 @@ export type Flag = z.infer<typeof Flag>;
 
 /** Which model and prompt produced a proposal, so results can be reproduced and compared. */
 export const GeneratedBy = z.object({
-  modelId: z.string().min(1).max(200), // Bedrock model id, or "fixture"
+  modelId: z.string().min(1).max(200), // Bedrock model id, or the local rule/model that decided
   promptVersion: z.string().min(1).max(50),
   at: Timestamp,
 });
