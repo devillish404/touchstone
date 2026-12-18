@@ -1,5 +1,5 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import { DynamoDBDocumentClient, GetCommand, PutCommand, QueryCommand, type QueryCommandInput } from "@aws-sdk/lib-dynamodb";
+import { DynamoDBDocumentClient, GetCommand, PutCommand, UpdateCommand, QueryCommand, type QueryCommandInput } from "@aws-sdk/lib-dynamodb";
 
 /**
  * The single DynamoDB table, reduced to the four things the store needs.
@@ -23,9 +23,10 @@ export class ItemExistsError extends Error {
 }
 
 export interface Table {
+  increment(pk: string, sk: string): Promise<number>;
   get(pk: string, sk: string): Promise<Item | undefined>;
   /** With onlyIfNew, throws ItemExistsError if the key is taken. */
-  put(item: Item, options?: { onlyIfNew?: boolean }): Promise<void>;
+  put(item: Item, options?: { onlyIfNew?: boolean; unlessLocked?: boolean }): Promise<void>;
   /** Items under one partition key, sorted by sort key, optionally by prefix. */
   query(q: { index?: IndexName; pk: string; skPrefix?: string; newestFirst?: boolean; limit?: number }): Promise<Item[]>;
 }
@@ -40,17 +41,38 @@ export class DynamoTable implements Table {
     this.doc = DynamoDBDocumentClient.from(client, { marshallOptions: { removeUndefinedValues: true } });
   }
 
+  async increment(pk: string, sk: string) {
+    const out = await this.doc.send(
+      new UpdateCommand({
+        TableName: this.tableName,
+        Key: { pk, sk },
+        UpdateExpression: "ADD #n :one",
+        ExpressionAttributeNames: { "#n": "sequence" },
+        ExpressionAttributeValues: { ":one": 1 },
+        ReturnValues: "UPDATED_NEW",
+      }),
+    );
+    return Number(out.Attributes!.sequence);
+  }
+
   async get(pk: string, sk: string) {
-    const out = await this.doc.send(new GetCommand({ TableName: this.tableName, Key: { pk, sk } }));
+    const out = await this.doc.send(new GetCommand({ TableName: this.tableName, ConsistentRead: true, Key: { pk, sk } }));
     return out.Item as Item | undefined;
   }
 
-  async put(item: Item, options: { onlyIfNew?: boolean } = {}) {
+  async put(item: Item, options: { onlyIfNew?: boolean; unlessLocked?: boolean } = {}) {
     try {
       await this.doc.send(
         new PutCommand({
           TableName: this.tableName,
           Item: item,
+          ...(options.unlessLocked
+            ? {
+                ConditionExpression: "attribute_not_exists(pk) OR #d.#s <> :locked",
+                ExpressionAttributeNames: { "#d": "data", "#s": "status" },
+                ExpressionAttributeValues: { ":locked": "locked" },
+              }
+            : {}),
           ...(options.onlyIfNew ? { ConditionExpression: "attribute_not_exists(pk)" } : {}),
         }),
       );
@@ -69,6 +91,7 @@ export class DynamoTable implements Table {
       const input: QueryCommandInput = {
         TableName: this.tableName,
         IndexName: q.index,
+        ConsistentRead: !q.index,
         KeyConditionExpression: q.skPrefix ? "#pk = :pk AND begins_with(#sk, :sk)" : "#pk = :pk",
         ExpressionAttributeNames: q.skPrefix ? { "#pk": pkName, "#sk": skName } : { "#pk": pkName },
         ExpressionAttributeValues: q.skPrefix ? { ":pk": q.pk, ":sk": q.skPrefix } : { ":pk": q.pk },
@@ -87,14 +110,21 @@ export class DynamoTable implements Table {
 /** Same behaviour, in memory. Items are copied in and out, like a real database. */
 export class MemoryTable implements Table {
   readonly items = new Map<string, Item>();
+  async increment(pk: string, sk: string) {
+    const key = pk + "\u0000" + sk;
+    const sequence = Number(this.items.get(key)?.sequence ?? 0) + 1;
+    this.items.set(key, { pk, sk, sequence });
+    return sequence;
+  }
 
   async get(pk: string, sk: string) {
     const item = this.items.get(`${pk}\u0000${sk}`);
     return item ? structuredClone(item) : undefined;
   }
 
-  async put(item: Item, options: { onlyIfNew?: boolean } = {}) {
+  async put(item: Item, options: { onlyIfNew?: boolean; unlessLocked?: boolean } = {}) {
     const key = `${item.pk}\u0000${item.sk}`;
+    if (options.unlessLocked && (this.items.get(key)?.data as { status?: string })?.status === "locked") throw new ItemExistsError(key);
     if (options.onlyIfNew && this.items.has(key)) throw new ItemExistsError(`${item.pk} ${item.sk} exists`);
     this.items.set(key, structuredClone(item));
   }

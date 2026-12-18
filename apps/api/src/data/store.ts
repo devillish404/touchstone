@@ -1,16 +1,5 @@
 import { z } from "zod";
-import {
-  Answer,
-  Copy,
-  Course,
-  CourseEnrolment,
-  Exam,
-  Result,
-  Rubric,
-  StepMark,
-  TeacherMarks,
-  User,
-} from "@touchstone/shared";
+import { Answer, Copy, Course, CourseEnrolment, Exam, Result, Rubric, StepMark, TeacherMarks, User } from "@touchstone/shared";
 import type { Item, Table } from "./table";
 
 /**
@@ -107,7 +96,10 @@ export class Store {
   }
 
   async listEnrolmentsByStudent(studentId: string) {
-    return readAll(CourseEnrolment, await this.table.query({ index: "gsi1", pk: `STUDENT#${studentId}`, skPrefix: "COURSE#", newestFirst: true }));
+    return readAll(
+      CourseEnrolment,
+      await this.table.query({ index: "gsi1", pk: `STUDENT#${studentId}`, skPrefix: "COURSE#", newestFirst: true }),
+    );
   }
 
   // ---------- Exams ----------
@@ -133,7 +125,7 @@ export class Store {
   // ---------- Rubrics (one item per version; a locked version is never overwritten) ----------
 
   async putRubric(rubric: Rubric) {
-    await this.table.put({ pk: `EXAM#${rubric.examId}`, sk: version(rubric.version), data: Rubric.parse(rubric) });
+    await this.table.put({ pk: `EXAM#${rubric.examId}`, sk: version(rubric.version), data: Rubric.parse(rubric) }, { unlessLocked: true });
   }
 
   async getRubric(examId: string, v: number) {
@@ -152,16 +144,23 @@ export class Store {
 
   // ---------- Copies ----------
 
-  async putCopy(copy: Copy) {
-    await this.table.put({
-      pk: `COPY#${copy.id}`,
-      sk: "META",
-      gsi1pk: `EXAM#${copy.examId}`,
-      gsi1sk: `COPY#${copy.uploadedAt}#${copy.id}`,
-      gsi2pk: `STUDENT#${copy.studentId}`,
-      gsi2sk: `COPY#${copy.uploadedAt}#${copy.id}`,
-      data: Copy.parse(copy),
-    });
+  async nextCopyNumber(examId: string) {
+    return this.table.increment("EXAM#" + examId, "SEQUENCE");
+  }
+
+  async putCopy(copy: Copy, onlyIfNew = false) {
+    await this.table.put(
+      {
+        pk: `COPY#${copy.id}`,
+        sk: "META",
+        gsi1pk: `EXAM#${copy.examId}`,
+        gsi1sk: `COPY#${copy.uploadedAt}#${copy.id}`,
+        gsi2pk: `STUDENT#${copy.studentId}`,
+        gsi2sk: `COPY#${copy.uploadedAt}#${copy.id}`,
+        data: Copy.parse(copy),
+      },
+      { onlyIfNew },
+    );
   }
 
   async getCopy(id: string) {
@@ -197,6 +196,10 @@ export class Store {
 
   async putQuestionMarks(copyId: string, marks: QuestionMarks) {
     await this.table.put({ pk: `COPY#${copyId}`, sk: `MARKS#${marks.questionId}`, data: QuestionMarks.parse(marks) });
+  }
+
+  async getQuestionMarks(copyId: string, questionId: string) {
+    return read(QuestionMarks, await this.table.get("COPY#" + copyId, "MARKS#" + questionId));
   }
 
   async listQuestionMarks(copyId: string) {

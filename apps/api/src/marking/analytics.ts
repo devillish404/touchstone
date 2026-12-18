@@ -46,6 +46,7 @@ export function computeHeatmap(rubric: Rubric, results: readonly Result[], compu
     examId: rubric.examId,
     rubricVersion: rubric.version,
     copies: mine.length,
+    ...(mine.length ? {mean:round(mine.reduce((sum,r)=>sum+r.total,0)/mine.length,2)} : {}),
     cells,
     weakTopics: [...topics]
       .map(([topic, t]) => ({ topic, lostMarks: half(t.lostMarks), maxMarks: half(t.maxMarks) }))
