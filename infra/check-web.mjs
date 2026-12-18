@@ -1,0 +1,15 @@
+// Include dynamic pages because a static route can succeed even if the server cannot initialise.
+const origin = new URL(process.argv[2] ?? "http://127.0.0.1:3000");
+const checks = [
+  ["/live", "Sign in to your course"],
+  ["/student/copies/copy-07", "Your copy"],
+  ["/instructor/courses/course-demo", "Electrical Sciences"],
+];
+for (const [path, heading] of checks) {
+  const response = await fetch(new URL(path, origin), { redirect: "manual", signal: AbortSignal.timeout(15000) });
+  const html = await response.text();
+  if (response.status !== 200 || !html.includes(heading) || /Internal Server Error|NEXT_HTTP_ERROR_FALLBACK/.test(html)) {
+    throw new Error(`Failed to render ${path} (HTTP ${response.status})`);
+  }
+  console.log(response.status, path);
+}
