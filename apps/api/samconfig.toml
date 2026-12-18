@@ -12,8 +12,8 @@ s3_prefix = "touchstone-dev"
 confirm_changeset = false
 fail_on_empty_changeset = false
 # Real model calls (Claude on Bedrock). There is no recorded-answer mode.
-# WebOrigins: the sites whose pages may call the API and upload to S3 (local dev, Amplify preview).
-parameter_overrides = "Stage=dev ModelMode=bedrock Judgment=bedrock WebOrigins=http://localhost:3001,https://preview-flj2--touchstone.amplify.app"
+# WebOrigins: the sites whose pages may call the API and upload to S3. Add the hosted address here when the site is up.
+parameter_overrides = "Stage=dev ModelMode=bedrock Judgment=bedrock WebOrigins=http://localhost:3001"
 
 [default.validate.parameters]
 lint = true
