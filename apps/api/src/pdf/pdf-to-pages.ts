@@ -1,6 +1,8 @@
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { createCanvas } from "@napi-rs/canvas";
+import { findInk, type InkGrid } from "./ink";
+import { drawRuler } from "./ruler";
 import { getDocument, type PDFPageProxy } from "pdfjs-dist/legacy/build/pdf.mjs";
 
 /**
@@ -21,8 +23,14 @@ export type PdfToPagesOptions = {
   quality?: number;
   /** Refuse scripts longer than this. */
   maxPages?: number;
-  /** Also encode each page as JPEG, for readers that don't take WebP (Textract). */
-  ocrJpeg?: boolean;
+  /** Also prepare each page for reading: a copy with a ruler beside it, and a map of the ink. */
+  forReading?: boolean;
+};
+
+export type ReadablePage = {
+  /** The page with a ruler beside it, as WebP. */
+  ruled: Uint8Array;
+  ink: InkGrid;
 };
 
 export type RenderedPage = {
@@ -31,8 +39,8 @@ export type RenderedPage = {
   height: number;
   contentType: "image/webp";
   bytes: Buffer;
-  /** JPEG copy of the same image, when ocrJpeg is set. */
-  jpeg?: Buffer;
+  /** When forReading is set. */
+  reading?: ReadablePage;
 };
 
 export type PdfErrorCode = "not_a_pdf" | "encrypted" | "empty" | "too_many_pages" | "render_failed";
@@ -70,7 +78,6 @@ export function looksLikePdf(bytes: Uint8Array): boolean {
 /** Renders pages one by one. Throws PdfToPagesError with a code the API can report. */
 export async function* pdfToPages(pdf: Uint8Array, options: PdfToPagesOptions = {}): AsyncGenerator<RenderedPage> {
   const { targetWidth, quality, maxPages } = { ...PDF_DEFAULTS, ...options };
-  const ocrJpeg = options.ocrJpeg ?? false;
 
   if (!looksLikePdf(pdf)) throw new PdfToPagesError("not_a_pdf", "The file is not a PDF");
 
@@ -120,7 +127,7 @@ export async function* pdfToPages(pdf: Uint8Array, options: PdfToPagesOptions = 
           height,
           contentType: "image/webp",
           bytes: await canvas.encode("webp", quality),
-          ...(ocrJpeg ? { jpeg: await canvas.encode("jpeg", 90) } : {}),
+          ...(options.forReading ? { reading: { ruled: await drawRuler(canvas).encode("webp", 85), ink: findInk(canvas) } } : {}),
         };
       } catch (e) {
         if (e instanceof PdfToPagesError) throw e;

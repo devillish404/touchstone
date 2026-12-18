@@ -8,10 +8,10 @@ import { deps, log } from "./wiring";
  * the native canvas library next to the bundle (scripts/bundle.ts installs them).
  */
 
-export const prepareHandler = (ref: CopyRef) => prepare(deps(), ref, (pdf) => pdfToPages(pdf, { ocrJpeg: true, maxPages: 20 }));
+export const prepareHandler = (ref: CopyRef) => prepare(deps(), ref, (pdf) => pdfToPages(pdf, { forReading: true, maxPages: 20 }));
 
 export async function draftRubricHandler(input: { examId: string; version: number }) {
-  const rubric = await draftRubric(deps(), input, (pdf) => pdfToPages(pdf,{ ocrJpeg: true, maxPages: 8, targetWidth: 1250 }));
+  const rubric = await draftRubric(deps(), input, (pdf) => pdfToPages(pdf, { forReading: true, maxPages: 8, targetWidth: 1250 }));
   log("rubric drafted", { examId: input.examId, version: input.version, status: rubric.status });
   return { status: rubric.status };
 }

@@ -22,7 +22,11 @@ export function createGateway(env: NodeJS.ProcessEnv): ModelGateway {
     return (cached ??= new EntailmentGateway(new S3Files(env.BUCKET_NAME)));
   }
   if (mode !== "bedrock") throw new Error("Invalid MODEL_MODE or JUDGMENT");
+  return createBedrockGateway(env);
+}
 
+/** Claude on Bedrock whatever MODEL_MODE says. Pages are always read this way. */
+export function createBedrockGateway(env: NodeJS.ProcessEnv): BedrockGateway {
   const client = new BedrockRuntimeClient({
     region: env.BEDROCK_REGION ?? env.AWS_REGION ?? "ap-southeast-2",
     maxAttempts: 1, // Step Functions retries throttles. Each attempt reserves its own allowance.

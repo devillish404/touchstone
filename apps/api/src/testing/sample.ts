@@ -40,7 +40,7 @@ export const copy = Copy.parse({ id: "copy-1", examId: "e1", studentId: "s1", la
 // Two pages of [line, words]. One word ("current") is hard to read.
 const LINES: [page: number, text: string][] = [[0, "1. (c)"], [0, "2. V = IR"], [0, "R = V/I = 12/3"], [0, "R = 4"], [1, "3(a) Heat produced depends on current"], [1, "H = I²Rt"]];
 const words = LINES.flatMap(([page, text], line) => text.split(" ").map((t) => ({ page, line, text: t, confidence: t === "current" ? 0.72 : 0.95 })));
-export const transcript: Transcript = Transcript.parse({ copyId: copy.id, source: "textract", createdAt: AT, words: words.map((w, i) => ({ ...w, id: `p${w.page}-w${i}` })) });
+export const transcript: Transcript = Transcript.parse({ copyId: copy.id, source: "bedrock", createdAt: AT, words: words.map((w, i) => ({ ...w, id: `p${w.page}-w${i}` })) });
 
 const answer = (questionId: string, order: number, text: string, from: number, to: number): Answer => ({ copyId: copy.id, questionId, attempted: true, order, text, wordIds: transcript.words.slice(from, to).map((w) => w.id) });
 export const answers: Answer[] = [

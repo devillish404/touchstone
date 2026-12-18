@@ -14,13 +14,13 @@
     },
     "Read": {
       "Type": "Task",
-      "Comment": "Page images to words with positions and OCR confidence (the transcript).",
+      "Comment": "Page images to words with positions and reading confidence (the transcript). One model call per page.",
       "Resource": "arn:aws:states:::lambda:invoke",
       "Parameters": { "FunctionName": "${ReadArn}", "Payload.$": "$" },
       "OutputPath": "$.Payload",
       "Retry": [
         { "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"], "IntervalSeconds": 2, "MaxAttempts": 3, "BackoffRate": 2 },
-        { "ErrorEquals": ["ProvisionedThroughputExceededException", "ThrottlingException"], "IntervalSeconds": 5, "MaxAttempts": 4, "BackoffRate": 2 }
+        { "ErrorEquals": ["ThrottlingException", "ServiceUnavailableException", "ModelNotReadyException"], "IntervalSeconds": 10, "MaxAttempts": 4, "BackoffRate": 2 }
       ],
       "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "Failed" }],
       "Next": "Split"

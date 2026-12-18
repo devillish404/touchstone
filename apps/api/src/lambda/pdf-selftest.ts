@@ -27,10 +27,10 @@ export async function handler() {
   pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${offsets.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("")}`;
   pdf += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
 
-  const out: Array<{ name: string; width: number; height: number; webp: number; jpeg: number }> = [];
+  const out: Array<{ name: string; width: number; height: number; webp: number; ruled: number }> = [];
   for (const [name, bytes] of [["scanned", scanned], ["typed", Buffer.from(pdf, "latin1")]] as const) {
-    for await (const p of pdfToPages(bytes, { ocrJpeg: true })) {
-      out.push({ name, width: p.width, height: p.height, webp: p.bytes.length, jpeg: p.jpeg?.length ?? 0 });
+    for await (const p of pdfToPages(bytes, { forReading: true })) {
+      out.push({ name, width: p.width, height: p.height, webp: p.bytes.length, ruled: p.reading?.ruled.length ?? 0 });
     }
   }
   return out;

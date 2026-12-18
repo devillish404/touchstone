@@ -77,16 +77,22 @@ export const ModelRubricDraft = z.object({
 });
 export type ModelRubricDraft = z.infer<typeof ModelRubricDraft>;
 
-// ---------- Reading handwriting (only if we read with Bedrock instead of Textract) ----------
+// ---------- Reading handwriting, one page per call ----------
+
+/** One written line. Code splits it into words and works out where each word sits. */
+export const ModelLine = z.object({
+  /** Exactly what is written, mistakes included. Unreadable parts are written as [illegible]. */
+  text: z.string().max(2000),
+  /** Roughly how far down the page it is (0 to 100), read off the ruler code prints beside the page. Code finds the exact place from the ink. */
+  middle: z.number(),
+  /** Words of `text` the model isn't sure it read correctly. */
+  unclear: z.array(z.string().max(200)).max(200),
+});
+export type ModelLine = z.infer<typeof ModelLine>;
 
 export const ModelTranscription = z.object({
-  pages: z.array(
-    z.object({
-      page: PageIndex,
-      /** Lines in reading order. Unreadable parts are written as [illegible]. */
-      lines: z.array(z.string().max(2000)),
-    }),
-  ),
+  /** Lines in reading order. Empty for a blank page. */
+  lines: z.array(ModelLine).max(300),
 });
 export type ModelTranscription = z.infer<typeof ModelTranscription>;
 

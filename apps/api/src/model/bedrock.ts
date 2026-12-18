@@ -35,6 +35,9 @@ export const replyModeFor = (modelId: string): ReplyMode => (/(^|\.)anthropic\./
 
 const REPLY_TOOL = "submit";
 
+/** Cost guard on every call. A dense handwritten page is the longest reply we ask for. */
+const MAX_REPLY_TOKENS = 8192;
+
 export class BedrockGateway implements ModelGateway {
   constructor(
     private readonly client: Pick<BedrockRuntimeClient, "send">,
@@ -53,7 +56,7 @@ export class BedrockGateway implements ModelGateway {
     for (let attempt = 1; attempt <= 2; attempt++) {
       if(request.content.filter(c=>c.type==="image").length>8 || request.content.reduce((n,c)=>n+(c.type==="text"?c.text.length:0),0)>24000)
         throw new Error("Input exceeds the pilot limit of 8 images or 24000 characters.");
-      await reserve("inference");
+      await reserve(request.task === "transcribe" ? "reading" : "inference");
       const out = (await this.client.send(new ConverseCommand(buildInput(request, modelId, mode, messages)))) as ConverseCommandOutput;
       usage.inputTokens += out.usage?.inputTokens ?? 0;
       usage.outputTokens += out.usage?.outputTokens ?? 0;
@@ -102,7 +105,7 @@ function buildInput<S extends z.ZodType>(
     modelId,
     system: [{ text: request.system }],
     messages,
-    inferenceConfig: { maxTokens: Math.min(request.maxTokens ?? 4096,4096) },
+    inferenceConfig: { maxTokens: Math.min(request.maxTokens ?? 4096, MAX_REPLY_TOKENS) },
   };
   if (mode === "json_schema") {
     return {

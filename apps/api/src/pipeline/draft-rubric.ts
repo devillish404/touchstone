@@ -68,12 +68,12 @@ export async function draftRubric(
 
   try {
     const reader = deps.reader;
-    if (reader?.source === "textract" && ["review", "nli"].includes(process.env.JUDGMENT ?? "")) {
+    if (reader && ["review", "nli"].includes(process.env.JUDGMENT ?? "")) {
       const lines = async (key: string) => {
         const pages = [];
         for await (const page of renderPages(await deps.files.get(key))) {
-          if (!page.jpeg) throw new Error("No readable page");
-          pages.push(await reader.readPage({ index: page.index, jpeg: page.jpeg }));
+          if (!page.reading) throw new Error("The page wasn't prepared for reading");
+          pages.push(await reader.readPage({ index: page.index, ...page.reading }));
         }
         return pages.flat();
       };

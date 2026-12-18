@@ -252,10 +252,6 @@ Resources:
       # A long paper is a long reply (up to 16k tokens), possibly twice after a retry.
       Timeout: 900
       Policies:
-        - Statement:
-            - Effect: Allow
-              Action: textract:DetectDocumentText
-              Resource: "*"
         - DynamoDBCrudPolicy: { TableName: !Ref Table }
         - S3ReadPolicy: { BucketName: !Ref Bucket }
         - Statement:
@@ -278,19 +274,22 @@ Resources:
         - DynamoDBCrudPolicy: { TableName: !Ref Table }
         - S3CrudPolicy: { BucketName: !Ref Bucket }
 
-  # Page images → words with positions (Textract), saved as the transcript.
+  # Page images → words with positions (Claude on Bedrock, one call per page), saved as the transcript.
   ReadFunction:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: dist/read
-      Timeout: 300
+      # Up to 20 pages, four at a time, each possibly retried once.
+      Timeout: 900
       Policies:
         - DynamoDBCrudPolicy: { TableName: !Ref Table }
         - S3CrudPolicy: { BucketName: !Ref Bucket }
         - Statement:
             - Effect: Allow
-              Action: [textract:DetectDocumentText]
-              Resource: "*"
+              Action: [bedrock:InvokeModel, bedrock:InvokeModelWithResponseStream]
+              Resource:
+                - arn:aws:bedrock:*::foundation-model/*
+                - !Sub arn:aws:bedrock:*:${AWS::AccountId}:inference-profile/*
 
   # Transcript → one answer per question (model), mapped back to word ids by code.
   SplitFunction:

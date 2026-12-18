@@ -1,10 +1,11 @@
 import { labelledAnswers, keyProposal } from "./economy";
-import { ModelMarking, ModelSplit, finalStepMarks, type Page, type Rubric } from "@touchstone/shared";
+import { ModelMarking, ModelSplit, finalStepMarks, type Page, type Rubric, type Word } from "@touchstone/shared";
 import { getTranscript, keys, putTranscript, type Files } from "../data/files";
 import type { Store } from "../data/store";
 import { computeResult } from "../marking/compute-result";
 import { answerWords, assertCoversSteps, markQuestion } from "../marking/mark-question";
 import type { ContentPart, ModelGateway } from "../model";
+import { packInk, unpackInk } from "../pdf/ink";
 import type { RenderedPage } from "../pdf/pdf-to-pages";
 import {
   MARK_PROMPT_VERSION,
@@ -41,6 +42,9 @@ export interface CopyRef {
 /** The longest an answer's page images may be sent to the model (cost guard). */
 const MAX_IMAGES_PER_QUESTION = 4;
 
+/** How many pages of one copy are read at the same time. */
+const PAGES_AT_ONCE = 4;
+
 const iso = (deps: Pick<PipelineDeps, "now">) => deps.now().toISOString();
 
 async function loadCopy(deps: Pick<PipelineDeps, "store">, copyId: string) {
@@ -55,7 +59,7 @@ async function loadRubric(deps: Pick<PipelineDeps, "store">, examId: string, ver
   return rubric;
 }
 
-/** 1. PDF → page images (WebP to show, JPEG for Textract). */
+/** 1. PDF → page images (one to show, one with a ruler for the model to read). */
 export async function prepare(
   deps: Pick<PipelineDeps, "store" | "files" | "now">,
   ref: CopyRef,
@@ -70,22 +74,31 @@ export async function prepare(
   for await (const p of renderPages(pdf)) {
     const imageKey = keys.page(copy.id, p.index);
     await deps.files.put(imageKey, p.bytes, p.contentType);
-    if (p.jpeg) await deps.files.put(keys.ocrPage(copy.id, p.index), p.jpeg, "image/jpeg");
+    if (p.reading) {
+      await deps.files.put(keys.ruledPage(copy.id, p.index), p.reading.ruled, "image/webp");
+      await deps.files.put(keys.ink(copy.id, p.index), packInk(p.reading.ink), "application/octet-stream");
+    }
     pages.push({ index: p.index, imageKey, width: p.width, height: p.height });
   }
   await deps.store.updateCopy(copy.id, (c) => ({ ...c, pages, updatedAt: iso(deps) }));
   return ref;
 }
 
-/** 2. Page images → transcript (words, positions, OCR confidence). */
+/** 2. Page images → transcript (words, positions, reading confidence). */
 export async function read(deps: Pick<PipelineDeps, "store" | "files" | "reader" | "now">, ref: CopyRef): Promise<CopyRef> {
   const copy = await loadCopy(deps, ref.copyId);
   if ((await deps.files.head(keys.transcript(copy.id))) && (await getTranscript(deps.files, copy.id)).words.length) return ref;
-  const pages = [];
-  for (const page of copy.pages) {
-    const jpeg = await deps.files.get(keys.ocrPage(copy.id, page.index));
-    pages.push(await deps.reader.readPage({ index: page.index, jpeg }));
-  }
+  // A few pages at a time: a 20-page script would take too long one by one, and all at once gets throttled.
+  const pages: Word[][] = new Array(copy.pages.length);
+  const queue = copy.pages.entries();
+  await Promise.all(
+    Array.from({ length: PAGES_AT_ONCE }, async () => {
+      for (const [at, { index }] of queue) {
+        const [ruled, ink] = await Promise.all([deps.files.get(keys.ruledPage(copy.id, index)), deps.files.get(keys.ink(copy.id, index))]);
+        pages[at] = await deps.reader.readPage({ index, ruled, ink: unpackInk(ink) });
+      }
+    }),
+  );
   await putTranscript(deps.files, { copyId: copy.id, source: deps.reader.source, words: joinPages(pages), createdAt: iso(deps) });
   return ref;
 }

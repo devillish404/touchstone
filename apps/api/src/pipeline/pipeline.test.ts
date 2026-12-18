@@ -1,14 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import type { Block } from "@aws-sdk/client-textract";
-import type { Rubric } from "@touchstone/shared";
+import { Word, type Rubric } from "@touchstone/shared";
 import { MemoryFiles, getTranscript, keys } from "../data/files";
 import { Store } from "../data/store";
 import { MemoryTable } from "../data/table";
 import { StubGateway, answers, copy as sampleCopy, exam, proposals, rubric, transcript } from "../testing/sample";
 import type { RenderedPage } from "../pdf/pdf-to-pages";
 import { transcriptText } from "./prompts";
-import { wordsFromBlocks } from "./reader";
+import { BedrockReader, CLEAR, ILLEGIBLE, UNCLEAR, wordsFromLines } from "./reader";
 import { answersFromSplit, locateText, splitProblems } from "./split";
 import { failReasonOf, finish, mark, prepare, read, split, type PipelineDeps } from "./steps";
 
@@ -39,15 +38,17 @@ async function sampleDeps(): Promise<PipelineDeps & { files: MemoryFiles }> {
         };
       return { proposals: proposals[r.assessment!.question.id] };
     }),
-    reader: { source: "textract", readPage: async ({ index }) => transcript.words.filter((w) => w.page === index) },
+    reader: { source: "bedrock", readPage: async ({ index }) => transcript.words.filter((w) => w.page === index) },
     now: () => NOW,
   };
 }
 
+const READY = { ruled: Buffer.from("ruled"), ink: { cols: 4, rows: 4, cells: new Uint8Array(16) } };
+
 /** Stands in for pdf.js: two blank pages. */
 async function* twoPages(): AsyncGenerator<RenderedPage> {
   for (const index of [0, 1]) {
-    yield { index, width: 1654, height: 2339, contentType: "image/webp", bytes: Buffer.from("webp"), jpeg: Buffer.from("jpeg") };
+    yield { index, width: 1654, height: 2339, contentType: "image/webp", bytes: Buffer.from("webp"), reading: READY };
   }
 }
 
@@ -60,7 +61,7 @@ describe("pipeline (no AWS)", () => {
     const prepared = (await deps.store.getCopy(ref.copyId))!;
     assert.equal(prepared.status, "reading");
     assert.deepEqual(prepared.pages.map((p) => p.imageKey), [keys.page(ref.copyId, 0), keys.page(ref.copyId, 1)]);
-    assert.ok(deps.files.objects.has(keys.ocrPage(ref.copyId, 1)));
+    assert.ok(deps.files.objects.has(keys.ruledPage(ref.copyId, 1)));
 
     await read(deps, ref);
     assert.deepEqual((await getTranscript(deps.files, ref.copyId)).words, transcript.words);
@@ -133,22 +134,59 @@ describe("split helpers", () => {
 });
 
 describe("reader", () => {
-  test("Textract lines and words become contract words in reading order", () => {
-    const blocks: Block[] = [
-      { BlockType: "PAGE", Id: "p" },
-      { BlockType: "LINE", Id: "l1", Relationships: [{ Type: "CHILD", Ids: ["a", "b"] }] },
-      { BlockType: "LINE", Id: "l2", Relationships: [{ Type: "CHILD", Ids: ["c"] }] },
-      { BlockType: "WORD", Id: "a", Text: "V", Confidence: 99, Geometry: { BoundingBox: { Left: 0.1, Top: 0.1, Width: 0.05, Height: 0.02 } } },
-      { BlockType: "WORD", Id: "b", Text: "=IR", Confidence: 71.5 },
-      { BlockType: "WORD", Id: "c", Text: "R=4", Confidence: 90 },
-    ];
-    const words = wordsFromBlocks(2, blocks);
+  const blank = { cols: 100, rows: 141, cells: new Uint8Array(14100) };
+  const page = { index: 2, ruled: new Uint8Array([1]), ink: blank };
+  const line = (text: string, unclear: string[] = [], middle = 20) => ({ text, unclear, middle });
+
+  test("lines become contract words: in order, doubtful ones marked, no boxes without ink", () => {
+    const words = wordsFromLines(2, [line("V =IR", ["=IR"]), line("  "), line("R=4 [illegible]", [], 22)], blank);
     assert.deepEqual(words.map((w) => [w.id, w.line, w.text, w.confidence]), [
-      ["p2-w0", 0, "V", 0.99],
-      ["p2-w1", 0, "=IR", 0.715],
-      ["p2-w2", 1, "R=4", 0.9],
+      ["p2-w0", 0, "V", CLEAR],
+      ["p2-w1", 0, "=IR", UNCLEAR],
+      ["p2-w2", 1, "R=4", CLEAR],
+      ["p2-w3", 1, "[illegible]", ILLEGIBLE],
     ]);
-    assert.deepEqual(words[0]!.box, { x: 0.1, y: 0.1, w: 0.05, h: 0.02 });
+    for (const w of words) assert.equal(Word.parse(w).box, undefined);
+  });
+
+  test("a doubt that matches no word makes the whole line doubtful", () => {
+    assert.deepEqual(wordsFromLines(0, [line("R = 4", ["R=4"])], blank).map((w) => w.confidence), [UNCLEAR, UNCLEAR, UNCLEAR]);
+  });
+
+  test("a throttled page or a dropped connection is tried again; any other error is not", async () => {
+    let calls = 0;
+    const failing = (name: string, times: number) =>
+      new BedrockReader(new StubGateway((r) => {
+        assert.equal(r.task, "transcribe");
+        if (calls++ < times) throw Object.assign(new Error(name), name.startsWith("E") ? { code: name } : { name });
+        return { lines: [line("V = IR")] };
+      }), async () => {});
+    assert.equal((await failing("ThrottlingException", 2).readPage(page)).length, 3);
+    assert.equal(calls, 3);
+    calls = 0;
+    assert.equal((await failing("ECONNRESET", 1).readPage(page)).length, 3);
+    calls = 0;
+    await assert.rejects(failing("AccessDeniedException", 1).readPage(page), /AccessDenied/);
+    assert.equal(calls, 1);
+  });
+
+  test("pages read at the same time still come out in page order", async () => {
+    const deps = await sampleDeps();
+    const ref = { copyId: sampleCopy.id, rubricVersion: rubric.version };
+    await prepare(deps, ref, async function* () {
+      for (let index = 0; index < 7; index++) yield { index, width: 10, height: 10, contentType: "image/webp", bytes: Buffer.from("w"), reading: READY };
+    });
+    deps.reader = {
+      source: "bedrock",
+      readPage: async ({ index }) => {
+        await new Promise((r) => setTimeout(r, 14 - index * 2)); // later pages finish first
+        return [{ id: "p-w0", page: index, line: 0, text: `page${index}`, confidence: CLEAR }];
+      },
+    };
+    await read(deps, ref);
+    const { words } = await getTranscript(deps.files, ref.copyId);
+    assert.deepEqual(words.map((w) => w.text), [0, 1, 2, 3, 4, 5, 6].map((i) => `page${i}`));
+    assert.equal(new Set(words.map((w) => w.id)).size, 7);
   });
 
   test("the model sees the transcript as numbered pages of lines", () => {

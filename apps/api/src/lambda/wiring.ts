@@ -1,8 +1,8 @@
 import { S3Files } from "../data/files";
 import { Store } from "../data/store";
 import { DynamoTable } from "../data/table";
-import { createGateway } from "../model";
-import { TextractReader, type Reader } from "../pipeline/reader";
+import { createBedrockGateway, createGateway } from "../model";
+import { BedrockReader, type Reader } from "../pipeline/reader";
 
 /** Real AWS clients for the Lambda handlers, made once per container. */
 
@@ -21,7 +21,7 @@ export function storage() {
 export const gateway = () => createGateway(process.env);
 
 export function reader(): Reader {
-  return new TextractReader();
+  return new BedrockReader(createBedrockGateway(process.env));
 }
 
 /** One JSON log line, the format CloudWatch is set to. */

@@ -10,7 +10,7 @@ function scan(...lines: string[]): Transcript {
   return {
     copyId: "sample",
     createdAt: now,
-    source: "textract",
+    source: "bedrock",
     words: lines.flatMap((s, line) => s.split(" ").map((text, i) => ({ id: "w" + line + "-" + i, text, line, page: 0, confidence: 0.99 }))),
   };
 }
