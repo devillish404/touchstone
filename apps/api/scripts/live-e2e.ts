@@ -216,14 +216,27 @@ async function main() {
   );
   check(marked?.copy?.status !== "failed", `copy status: ${marked?.copy?.status}`, marked?.copy?.failReason);
   check(marked?.pageUrls?.length > 0, "page images come back as links", marked?.pageUrls);
+  const read: any[] = marked?.transcript?.words ?? [];
+  const text = read.map((w) => w.text).join(" ");
+  check(text.replace(/\s/g, "").includes("R=V/I=12/3") && text.replace(/\s/g, "").includes("R=4"), `the answer was read: "${text}"`);
+  check(read.length > 0 && read.every((w) => w.box), "every word has a place on the page", read.filter((w) => !w.box));
+  const earned = (marked?.result?.questions ?? []).flatMap((q: any) => q.steps).filter((st: any) => st.marks > 0);
+  check(earned.length > 0 && earned.every((st: any) => st.check.found && st.check.wordIds.length > 0), "every mark given has a quote found in the answer", earned);
+  for (const q of marked?.result?.questions ?? [])
+    for (const st of q.steps) console.log(`      ${st.stepId}: ${st.marks}, ${st.proposal?.evidence?.text ? `"${st.proposal.evidence.text}"` : "no quote"}${st.flags.length ? `, flags: ${st.flags.join(", ")}` : ""}`);
   r = await call(s.token, "getCopy", { copyId });
   check(r.status === 200 && r.body.result === undefined, "student sees no marks before release", r.body?.result);
 
   section("Instructor: review, release");
-  const flagged = marked?.result?.questions?.flatMap((q: any) => q.steps).find((st: any) => st.flags.length > 0) ?? marked?.result?.questions?.[0]?.steps?.[0];
-  if (flagged) {
-    r = await call(t.token, "reviewStep", { copyId, stepId: flagged.stepId }, { action: "approve" });
-    check(r.status === 200 && typeof r.body.total === "number", `step ${flagged.stepId} approved, total recomputed`, r.body);
+  const steps: any[] = marked?.result?.questions?.flatMap((q: any) => q.steps) ?? [];
+  const open = steps.filter((st) => st.flags.length > 0);
+  if (open.length > 0) {
+    r = await call(t.token, "releaseResults", { examId: exam.id });
+    check(r.status === 400, "release is refused while flagged marks wait for review", r.body);
+  }
+  for (const st of open.length > 0 ? open : steps.slice(0, 1)) {
+    r = await call(t.token, "reviewStep", { copyId, stepId: st.stepId }, { action: "approve" });
+    check(r.status === 200 && typeof r.body.total === "number", `step ${st.stepId} approved, total recomputed`, r.body);
   }
   r = await call(t.token, "getHeatmap", { examId: exam.id });
   check(r.status === 200, "class heatmap", r.body);

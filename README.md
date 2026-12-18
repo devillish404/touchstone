@@ -13,12 +13,12 @@ Built for Winter Hacks (WeMakeDevs x AWS Builder Center), 17–20 Dec 2026.
 | Landing page (design system: paper, red pen, gold; see [docs/DESIGN.md](docs/DESIGN.md)) | ✅ Done |
 | Sign-in (Cognito): email sign-up with an emailed code, a role chosen once (instructor or student, never both) | ✅ Works against the deployed API (checked in Chrome and by `npm run live:e2e -w api`) |
 | College model in the contract, v2 (courses with code, term and section hold quizzes and exams; students join a course with its code; English only) | ✅ Schemas and docs |
-| Web app on the real API: every contract endpoint is called from the screens; no mock data | ⏳ Works up to handing in a copy. Marking with the new page reading is not yet deployed (see below). Instructors can't yet upload a copy for a student (no class list) |
+| Web app on the real API: every contract endpoint is called from the screens; no mock data | ✅ Works from sign-up to the student's released report. Instructors can't yet upload a copy for a student (no class list) |
 | Shared contract (Zod schemas: rubric, marks, API) | ✅ Written ([docs/CONTRACT.md](docs/CONTRACT.md)) |
-| PDF → page images (pdf.js, runs locally, 11 tests) | ✅ Works locally; not yet on Lambda |
+| PDF → page images (pdf.js, 11 tests) | ✅ Works locally and on Lambda |
 | Marking rules in code: quote check, step flags, OR choices, totals | ✅ Works in tests |
 | Model gateway (Bedrock Converse, Zod-checked replies, one retry) | ✅ Tested; live Claude Sonnet 4.6 calls work in Sydney |
-| Marking pipeline steps (PDF → pages → read → split → mark each question → total) | ⏳ Passes in tests. Reading now uses Claude on Bedrock; not yet run end to end on AWS |
+| Marking pipeline steps (PDF → pages → read → split → mark each question → total) | ✅ Runs on AWS: a synthetic copy is read, marked, reviewed and released (`npm run live:e2e -w api`) |
 | HTTP API (every contract route: courses, exams, rubric, uploads, copies, review, heatmap, agreement, role choice) | ✅ Deployed to Sydney (ap-southeast-2) |
 | AWS backend (SAM template: Lambda, Step Functions, S3, DynamoDB, Cognito, HTTP API) | ✅ Deployed, with real model calls |
 | Page reading (Claude on Bedrock reads the words; code finds them on the page from the ink) | ✅ Works on made-up handwriting with live calls (`npm run read:check -w api`: handwriting fonts, a tilted phone photo, deliberate mistakes). Real handwriting not yet measured |
