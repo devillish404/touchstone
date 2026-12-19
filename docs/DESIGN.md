@@ -52,14 +52,14 @@ Keep it dominant-plus-accent: mostly paper (or stone) and ink-black text, with r
 - One orchestrated entrance per page, not scattered effects: `animate-rise` with staggered `animationDelay`, `animate-fade`.
 - "Marking" motions mean something: `animate-write` (handwriting appears), `animate-draw` (a red tick or circle is drawn; set `--len`), `animate-sweep` (highlighter), `animate-pop` (a stamp).
 - Animate only `transform`, `opacity`, `clip-path`. Never `transition-all`.
-- Reduced motion is handled globally in CSS and by `MotionProvider` for framer-motion. Don't loop animations.
+- Reduced motion is handled globally in CSS and by `MotionProvider` for framer-motion. Don't loop animations; the one exception is the stone loader (`components/loader.tsx`), shown while a page loads.
 
 ## Components
 
 - Basic controls come from `@touchstone/ui` (shadcn on Base UI): `Button`, `Input`, `Card`, etc. Restyle with tokens, don't fork.
 - VengeanceUI only for showy moments (hero, a reveal, a counter). Already in `packages/ui`: `stagger-text`, `animated-number`, `faq-accordion`. When you add one, restyle it with our tokens, add a credit comment at the top of the file, and credit it in the README.
 - Icons: lucide, small (`size-4`), `aria-hidden` when decorative.
-- Shared pieces: `Wordmark` and `LogoMark` (`components/logo.tsx`), `ModeToggle`.
+- Shared pieces: `Wordmark` and `LogoMark` (`components/logo.tsx`), `Loader` and `StoneLoader` (`components/loader.tsx`), `ModeToggle`.
 
 ## Words
 
