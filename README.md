@@ -19,11 +19,26 @@ Built for Winter Hacks (WeMakeDevs x AWS Builder Center), 17–20 Dec 2026.
 | Marking rules in code: quote check, step flags, OR choices, totals | ✅ Works in tests |
 | Model gateway (Bedrock Converse, Zod-checked replies, one retry) | ✅ Tested; live Claude Sonnet 4.6 calls work in Sydney |
 | Marking pipeline steps (PDF → pages → read → split → mark each question → total) | ✅ Runs on AWS: a synthetic copy is read, marked, reviewed and released (`npm run live:e2e -w api`) |
-| HTTP API (every contract route: courses, exams, rubric, uploads, copies, review, heatmap, agreement, role choice) | ✅ Deployed to Sydney (ap-southeast-2) |
+| HTTP API (marking and classroom routes including courses, exams, rubric, uploads, copies, review, heatmap, agreement, role choice) | ✅ Deployed to Sydney (ap-southeast-2) |
 | AWS backend (SAM template: Lambda, Step Functions, S3, DynamoDB, Cognito, HTTP API) | ✅ Deployed, with real model calls |
 | Page reading (Claude on Bedrock reads the words; code finds them on the page from the ink) | ✅ Works on made-up handwriting with live calls (`npm run read:check -w api`: handwriting fonts, a tilted phone photo, deliberate mistakes). Real handwriting not yet measured |
 | Screens: rubric editor, review, student report, class heatmap | ✅ Built |
+| Instructor presentations | Local implementation. The visual editor and Presenter.js player opened a 25-slide local import. The new API routes still need deployment and a live generation check. |
 | Deployed link (Amplify Hosting) | ⏳ Planned |
+
+### Course presentations
+
+Open **Presentations** in an instructor’s course. Add notes or a PDF, or select an existing question paper, marking scheme or locked rubric. Select up to six materials. Each PDF can be up to 10 MB. The selected context can contain up to eight PDF pages and 20,000 characters of notes and rubrics. The model gateway also limits the full text request to 24,000 characters.
+
+Click a material reference to insert it into the prompt. For example, “Use @M1 to explain series circuits. Work through the example in @M2, then ask the class to predict the current.” Choose 2 to 12 slides and a theme. The draft worker uses the model gateway to request structured slide content. It checks the slide count and source tags. Instructors should check whether the cited sources support the claims.
+
+The course editor saves up to 40 slides per presentation. Use the arrow keys to advance through steps and reveal answers. The HTML download works offline and includes speaker notes. Remove private notes before sharing.
+
+Choose **Edit visual copy** to move and format individual objects, add images, reuse a layout or set the order of reveals. **Save project** downloads a local file. Reopen it with **Open visual project**. Visual changes stay separate from the course draft. [PowerPoint import](scripts/presenter/README.md) requires desktop PowerPoint on Windows. It uses [@napi-rs/canvas](https://github.com/Brooooooklyn/canvas) (MIT) to measure text. [fflate](https://github.com/101arrowz/fflate) (MIT) packages editable projects for [Presenter Editor](https://github.com/brianyu28/presenter/tree/main/packages/presenter-editor) 0.4.2 (GPL-3.0-or-later). The exported project uses [Vite](https://github.com/vitejs/vite) (MIT) and [TypeScript](https://github.com/microsoft/TypeScript) (Apache-2.0).
+
+The web build packages a separate [Presenter.js](https://github.com/brianyu28/presenter) 0.14.3 player under GPL-3.0-or-later with [esbuild](https://github.com/evanw/esbuild) (MIT). The player receives JSON in a sandboxed frame. Each HTML export includes its player source, build instructions, licence and upstream source link in the `player-source` block. The [player and build script](apps/web/presenter/) are separate from the course editor.
+
+The API uses the existing asynchronous draft function. Deploy the API and draft worker together before publishing the web update. The instructor’s saved course materials and presentations use the existing table and private file bucket.
 
 ### Classroom pilot (a separate stack, `touchstone-pilot`, also in Sydney)
 
@@ -169,7 +184,7 @@ The pilot accepts synthetic examples only. Leave names, IDs and real scans out o
 ## AI tools used
 
 - **Claude Code** (Claude Opus 5.5): planning, scaffolding, code and docs.
-- OpenAI Codex for the architecture review, classroom pilot, grading rules, tests and AWS deployment.
+- OpenAI Codex for the architecture review, classroom pilot, grading rules, course presentations, tests and AWS deployment.
 - Claude Sonnet 4.6 on Amazon Bedrock, inside the app: page reading, rubric drafts, answer splitting and mark suggestions.
 - Amazon Textract for OCR in the pilot.
 - [DeBERTa-v3-base trained on MNLI, FEVER and ANLI](https://huggingface.co/MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli) (MIT), using the [Xenova ONNX conversion](https://huggingface.co/Xenova/DeBERTa-v3-base-mnli-fever-anli) for provisional marks on open responses.
