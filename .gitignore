@@ -68,3 +68,6 @@ data/private/
 
 # Local output of api scripts (may contain real scans: never commit)
 apps/api/.out/
+
+# Generated standalone slide player
+/apps/web/public/presenter/player.html
