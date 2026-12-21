@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { AddMaterial, CoursePresentation, PresentationInfo } from "@touchstone/shared";
 import { Answer, Copy, Course, CourseEnrolment, Exam, Result, Rubric, StepMark, TeacherMarks, User } from "@touchstone/shared";
 import type { Item, Table } from "./table";
 
@@ -38,6 +39,29 @@ const readAll = <T extends z.ZodType>(schema: T, items: Item[]): z.infer<T>[] =>
 
 export class Store {
   constructor(private readonly table: Table) {}
+
+  async addMaterial(courseId: string, id: string, data: AddMaterial) {
+    await this.table.put({ pk: `COURSE#${courseId}`, sk: `MATERIAL#${id}`, data: AddMaterial.parse(data) }, { onlyIfNew: true });
+  }
+
+  async materials(courseId: string) {
+    const items = await this.table.query({ pk: `COURSE#${courseId}`, skPrefix: "MATERIAL#" });
+    return items.map((item) => ({ ...AddMaterial.parse(item.data), id: item.sk.slice("MATERIAL#".length) }));
+  }
+
+  async presentations(courseId: string) {
+    return readAll(PresentationInfo, await this.table.query({ pk: `COURSE#${courseId}`, skPrefix: "DECK#" }))
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  }
+
+  async presentation(courseId: string, id: string) {
+    return read(CoursePresentation, await this.table.get(`COURSE#${courseId}`, `DECK#${id}`));
+  }
+
+  async putPresentation(deck: CoursePresentation) {
+    await this.table.put({ pk: `COURSE#${deck.courseId}`, sk: `DECK#${deck.id}`, data: CoursePresentation.parse(deck) },
+      deck.revision === 1 ? { onlyIfNew: true } : { revision: deck.revision - 1 });
+  }
 
   // ---------- Users ----------
 

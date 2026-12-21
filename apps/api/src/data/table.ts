@@ -26,7 +26,7 @@ export interface Table {
   increment(pk: string, sk: string): Promise<number>;
   get(pk: string, sk: string): Promise<Item | undefined>;
   /** With onlyIfNew, throws ItemExistsError if the key is taken. */
-  put(item: Item, options?: { onlyIfNew?: boolean; unlessLocked?: boolean }): Promise<void>;
+  put(item: Item, options?: { onlyIfNew?: boolean; unlessLocked?: boolean; revision?: number }): Promise<void>;
   /** Items under one partition key, sorted by sort key, optionally by prefix. */
   query(q: { index?: IndexName; pk: string; skPrefix?: string; newestFirst?: boolean; limit?: number }): Promise<Item[]>;
 }
@@ -60,12 +60,17 @@ export class DynamoTable implements Table {
     return out.Item as Item | undefined;
   }
 
-  async put(item: Item, options: { onlyIfNew?: boolean; unlessLocked?: boolean } = {}) {
+  async put(item: Item, options: { onlyIfNew?: boolean; unlessLocked?: boolean; revision?: number } = {}) {
     try {
       await this.doc.send(
         new PutCommand({
           TableName: this.tableName,
           Item: item,
+          ...(options.revision !== undefined ? {
+            ConditionExpression: "#d.#r = :revision",
+            ExpressionAttributeNames: { "#d": "data", "#r": "revision" },
+            ExpressionAttributeValues: { ":revision": options.revision },
+          } : {}),
           ...(options.unlessLocked
             ? {
                 ConditionExpression: "attribute_not_exists(pk) OR #d.#s <> :locked",
@@ -122,8 +127,10 @@ export class MemoryTable implements Table {
     return item ? structuredClone(item) : undefined;
   }
 
-  async put(item: Item, options: { onlyIfNew?: boolean; unlessLocked?: boolean } = {}) {
+  async put(item: Item, options: { onlyIfNew?: boolean; unlessLocked?: boolean; revision?: number } = {}) {
     const key = `${item.pk}\u0000${item.sk}`;
+    if (options.revision !== undefined && (this.items.get(key)?.data as { revision?: number })?.revision !== options.revision)
+      throw new ItemExistsError("Revision changed");
     if (options.unlessLocked && (this.items.get(key)?.data as { status?: string })?.status === "locked") throw new ItemExistsError(key);
     if (options.onlyIfNew && this.items.has(key)) throw new ItemExistsError(`${item.pk} ${item.sk} exists`);
     this.items.set(key, structuredClone(item));
