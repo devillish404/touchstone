@@ -25,6 +25,11 @@ const handlers = makeHandlers({
       }),
     );
   },
+  startPresentation: async (input) => {
+    await lambda.send(new InvokeCommand({
+      FunctionName: process.env.DRAFT_FUNCTION_NAME, InvocationType: "Event", Payload: JSON.stringify(input),
+    }));
+  },
   startDraft: async (input) => {
     await lambda.send(
       new InvokeCommand({ FunctionName: process.env.DRAFT_FUNCTION_NAME, InvocationType: "Event", Payload: JSON.stringify(input) }),

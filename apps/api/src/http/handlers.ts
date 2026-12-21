@@ -1,3 +1,5 @@
+import { presentationHandlers } from "./presentations";
+import type { PresentationJob } from "@touchstone/shared";
 import { createHash, randomInt, randomUUID } from "node:crypto";
 import {
   MAX_UPLOAD_BYTES,
@@ -29,6 +31,7 @@ export interface ApiDeps {
   /** Starts the marking pipeline for a copy. */
   startPipeline: (input: { copyId: string; rubricVersion: number }) => Promise<void>;
   /** Starts drafting a rubric from the question paper (asynchronous). */
+  startPresentation: (input: PresentationJob) => Promise<void>;
   startDraft: (input: { examId: string; version: number }) => Promise<void>;
   /** A person's Cognito groups: the source of truth for their role (the token can be out of date). */
   roles: RoleGroups;
@@ -173,6 +176,8 @@ export function makeHandlers(deps: ApiDeps): Handlers {
 
     // ---------- Courses ----------
 
+    ...presentationHandlers(deps, courseFor),
+
     async createCourse({ caller, body }) {
       for (let attempt = 0; attempt < 5; attempt++) {
         const course: Course = { ...body, id: randomUUID(), ownerId: caller.id, joinCode: joinCode(), createdAt: now() };
@@ -244,7 +249,8 @@ export function makeHandlers(deps: ApiDeps): Handlers {
       const exam = await editableExam(caller, params.examId!);
       for (const k of ["questionPaperKey", "markingSchemeKey"] as const) {
         const key = body[k];
-        if (key !== undefined && !key.startsWith(`uploads/${exam.id}/`))
+        const purpose = k === "questionPaperKey" ? "question_paper" : "marking_scheme";
+        if (key !== undefined && !key.startsWith("uploads/" + exam.id + "/" + purpose + "/"))
           throw new HttpError("validation_failed", `${k} must be a file uploaded to this exam`);
       }
       if ((await store.getLatestRubric(exam.id))?.status === "locked")

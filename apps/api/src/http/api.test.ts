@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type { Result, Rubric } from "@touchstone/shared";
+import type { CoursePresentation, Material, PresentationJob } from "@touchstone/shared";
+import { BedrockGateway } from "../model/bedrock";
+import { generatePresentation } from "../pipeline/presentation";
 import { MemoryFiles } from "../data/files";
 import { Store } from "../data/store";
 import { MemoryTable } from "../data/table";
@@ -18,6 +21,7 @@ function setup(options: { pipelineDown?: boolean } = {}) {
   const store = new Store(new MemoryTable());
   const files = new MemoryFiles();
   const roles = new MemoryRoleGroups();
+  const jobs: PresentationJob[] = [];
   const started: Array<{ copyId: string; rubricVersion: number }> = [];
   const handlers = makeHandlers({
     store,
@@ -28,6 +32,7 @@ function setup(options: { pipelineDown?: boolean } = {}) {
       started.push(i);
     },
     startDraft: async () => {},
+    startPresentation: async job => { jobs.push(job); },
     roles,
   });
   const call = async (caller: Identity | null, method: string, path: string, body?: unknown) =>
@@ -45,7 +50,7 @@ function setup(options: { pipelineDown?: boolean } = {}) {
     await files.put(link.key, new Uint8Array(1000), "application/pdf");
     return link;
   };
-  return { store, files, started, call, upload, roles };
+  return { store, files, started, call, upload, roles, jobs };
 }
 
 async function courseAndExam(call: ReturnType<typeof setup>["call"]) {
@@ -293,4 +298,81 @@ test("three instructors see only their own class of forty students", async () =>
     assert.equal((await call(students[1]!, "GET", base + "/copies")).status, 403);
     assert.equal((await call(owner, "POST", base + "/release")).status, 400);
   }
+});
+
+describe("Course presentations", () => {
+  const material = { kind: "notes", title: "Field notes", text: "At 2 A, a 3 ohm resistor drops 6 V." };
+  const brief = { prompt: "Explain @M1", count: 2, theme: "paper" };
+  const slide = { layout: "title", title: "Voltage", points: ["Voltage is current times resistance."], notes: "", source: "M1" };
+  const lecture = { title: "Circuits", slides: [slide, { ...slide, layout: "question", title: "What is the voltage?", points: ["6 V"] }] };
+
+  test("isolates materials and decks, runs one model job and rejects stale edits", async () => {
+    const { call, store, files, jobs } = setup();
+    const { course } = await courseAndExam(call);
+    const other = { ...teacher, id: "different" };
+    const root = "/courses/" + course.id;
+    const url = root + "/presentations";
+    for (const who of [student, other]) {
+      assert.equal((await call(who, "GET", url)).status, 403);
+      assert.equal((await call(who, "POST", root + "/materials", material)).status, 403);
+    }
+    const chosen = (await call(teacher, "POST", root + "/materials", material)).body as Material;
+    await call(teacher, "POST", root + "/materials", { ...material, text: "UNSELECTED" });
+    const desk = await call(teacher, "GET", url);
+    assert.equal(desk.status, 200);
+    assert(!JSON.stringify(desk.body).includes("UNSELECTED"));
+    const input = { ...brief, materials: [{ id: chosen.id, tag: "M1" }] };
+    assert.equal((await call(teacher, "POST", url, { ...input, prompt: "Use @M3" })).status, 400);
+    const second = await courseAndExam(call);
+    assert.equal((await call(teacher, "POST", "/courses/" + second.course.id + "/presentations", input)).status, 400);
+    assert.equal(jobs.length, 0);
+    const created = await call(teacher, "POST", url, input);
+    assert.equal(created.status, 200);
+    const path = url + "/" + (created.body as CoursePresentation).id;
+    assert.equal((await call(other, "GET", path)).status, 403);
+    const sent: string[] = [];
+    const gateway = new BedrockGateway({ send: async (cmd: { input: unknown }) => {
+      sent.push(JSON.stringify(cmd.input));
+      return { stopReason: "end_turn", output: { message: { role: "assistant", content: [{ text: JSON.stringify(lecture) }] } } };
+    } } as never, () => "au.anthropic.claude-sonnet-4-6");
+    const run = () => generatePresentation(jobs[0]!, { store, files, gateway, render: async function* () { throw new Error(); } });
+    await Promise.all([run(), run()]);
+    assert.equal(sent.length, 1);
+    assert(sent[0]!.includes(material.text));
+    assert(!sent[0]!.includes("UNSELECTED"));
+    const deck = (await call(teacher, "GET", path)).body as CoursePresentation;
+    assert.equal(deck.status, "ready");
+    assert.deepEqual(deck.lecture, lecture);
+    const update = { revision: deck.revision, theme: "none", lecture: { ...lecture, title: "Revised" } };
+    assert.equal((await call(student, "PUT", path, update)).status, 403);
+    const writes = await Promise.all([call(teacher, "PUT", path, update), call(teacher, "PUT", path, update)]);
+    assert.deepEqual(writes.map(r => r.status).sort(), [200, 400]);
+    assert.equal(((await call(teacher, "GET", path)).body as CoursePresentation).title, "Revised");
+    await run();
+    assert.equal(sent.length, 1);
+  });
+
+  test("rejects unrelated PDFs and fails closed for unsupported model references", async () => {
+    const { call, store, files, jobs } = setup();
+    const { course } = await courseAndExam(call);
+    const root = "/courses/" + course.id;
+    const link = (await call(teacher, "POST", root + "/materials/upload", { sizeBytes: 8 })).body as { key: string };
+    const pdf = { kind: "pdf", title: "Class notes", key: link.key };
+    assert.equal((await call(teacher, "POST", root + "/materials", { ...pdf, key: "uploads/other/copy/foo.pdf" })).status, 400);
+    assert.equal((await call(teacher, "POST", root + "/materials", pdf)).status, 400);
+    await files.put(link.key, new Uint8Array(8), "application/pdf");
+    const chosen = (await call(teacher, "POST", root + "/materials", pdf)).body as Material;
+    await call(teacher, "POST", root + "/presentations", { ...brief, materials: [{ id: chosen.id, tag: "M1" }] });
+    let count = 0;
+    const reply = { ...lecture, slides: [{ ...slide, source: "M2" }, lecture.slides[1]] };
+    const gateway = new BedrockGateway({ send: async () => {
+      count++;
+      return { stopReason: "end_turn", output: { message: { role: "assistant", content: [{ text: JSON.stringify(reply) }] } } };
+    } } as never, () => "au.anthropic.claude-sonnet-4-6");
+    await generatePresentation(jobs[0]!, { store, files, gateway, render: async function* (bytes) { yield { bytes }; } });
+    assert.equal(count, 2);
+    const deck = await store.presentation(course.id, jobs[0]!.presentationId);
+    assert.equal(deck?.status, "failed");
+    assert.equal(deck?.lecture, undefined);
+  });
 });

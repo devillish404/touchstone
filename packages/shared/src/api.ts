@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { AddMaterial, CoursePresentation, EditPresentation, Material, PresentationBrief, PresentationInfo } from "./presentation";
 import { Id, S3Key, Timestamp } from "./common";
 import { Role, User } from "./user";
 import { Exam } from "./exam";
@@ -181,6 +182,14 @@ const TS = ["teacher", "student"] as const;
 const ANY_LOGIN = [] as const;
 
 export const endpoints = {
+  presentationDesk: { method: "GET", path: "/courses/{courseId}/presentations", who: T, request: null,
+    response: z.object({ materials: z.array(Material), decks: z.array(PresentationInfo) }) },
+  addMaterial: { method: "POST", path: "/courses/{courseId}/materials", who: T, request: AddMaterial, response: Material },
+  materialUpload: { method: "POST", path: "/courses/{courseId}/materials/upload", who: T,
+    request: z.object({ sizeBytes: z.int().positive().max(10 * 1024 * 1024) }), response: UploadUrlResponse },
+  createPresentation: { method: "POST", path: "/courses/{courseId}/presentations", who: T, request: PresentationBrief, response: CoursePresentation },
+  getPresentation: { method: "GET", path: "/courses/{courseId}/presentations/{presentationId}", who: T, request: null, response: CoursePresentation },
+  editPresentation: { method: "PUT", path: "/courses/{courseId}/presentations/{presentationId}", who: T, request: EditPresentation, response: CoursePresentation },
   me: { method: "GET", path: "/me", who: TS, request: null, response: User },
   chooseRole: { method: "POST", path: "/me/role", who: ANY_LOGIN, request: ChooseRoleRequest, response: User }, // once; role_already_set after that
 
