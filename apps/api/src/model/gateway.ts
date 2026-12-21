@@ -12,7 +12,7 @@ import type { GeneratedBy, Question, Word } from "@touchstone/shared";
  * Implementations: local entailment and Bedrock. Callers never know which one they have.
  */
 
-export const ModelTask = z.enum(["mark", "draft_rubric", "split", "transcribe"]);
+export const ModelTask = z.enum(["mark", "draft_rubric", "split", "transcribe", "presentation"]);
 export type ModelTask = z.infer<typeof ModelTask>;
 
 export type ContentPart =
