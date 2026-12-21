@@ -1,4 +1,5 @@
-import { ArrowLeft } from "lucide-react";
+import { presentationsHref } from "@/lib/routes";
+import { ArrowLeft, Presentation } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -50,6 +51,9 @@ export default async function CoursePage({ params }: PageProps<"/instructor/cour
         </div>
         <div className="flex flex-wrap items-end gap-6 animate-rise" style={{ animationDelay: "0.18s" }}>
           <JoinCode code={course.joinCode} size="lg" />
+          <Link href={presentationsHref(course.id)} className="inline-flex h-10 items-center gap-2 border border-border bg-card px-4 text-sm font-medium hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
+            <Presentation className="size-4" aria-hidden="true" /> Presentations
+          </Link>
           <NewItemButton kind="exam" href={newExamHref(course.id)} />
         </div>
       </header>
